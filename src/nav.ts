@@ -9,6 +9,7 @@ export type Screen =
   | { name: 'pass'; key: string; week: number }
   | { name: 'statistik' }
   | { name: 'garmin' }
+  | { name: 'styrkaklocka'; variant?: 'A' | 'B' }
   | { name: 'familjeinst' }
   | { name: 'dagar' }
   | { name: 'typer' }

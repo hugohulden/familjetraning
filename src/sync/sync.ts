@@ -1,5 +1,5 @@
 import { db, uid, type Workout } from '../db/db';
-import { isReplaced, loadPlanData, loadSettings, saveSettings, weekFrom } from '../db/store';
+import { hasDoneSets, isReplaced, loadPlanData, loadSettings, saveSettings, weekFrom } from '../db/store';
 import { PLAN_START, weekOf } from '../engine/calendar';
 import { swimHundreds } from '../engine/swim';
 import { addDays, mondayOf, today } from '../lib/dates';
@@ -45,7 +45,14 @@ export async function saveImported(i: Imported): Promise<boolean> {
   if (await db.workouts.where('externalId').equals(i.externalId).first()) return false;
   const s = await loadSettings();
   const data = await loadPlanData();
-  const facts = { externalId: i.externalId, minutes: i.minutes, avgHr: i.avgHr, ...(i.kind === 'run' ? { km: Math.round(i.meters / 10) / 100 } : { meters: i.meters }) };
+  const facts = { externalId: i.externalId, minutes: i.minutes, avgHr: i.avgHr, ...(i.kind === 'run' ? { km: Math.round(i.meters / 10) / 100 } : i.kind === 'swim' ? { meters: i.meters } : {}) };
+  if (i.kind === 'gym') {
+    // Samma pass är öppet i telefonen. Med bockade set väntar vi tills det avslutas, annars gäller klockan.
+    for (const w of data.workouts.filter((x) => x.status === 'active' && x.date === i.date)) {
+      if (hasDoneSets(w)) return false;
+      await db.workouts.delete(w.id);
+    }
+  }
   const manual = findManual(i, data.workouts);
   if (manual) {
     await db.workouts.update(manual.id, facts);
@@ -59,9 +66,9 @@ export async function saveImported(i: Imported): Promise<boolean> {
     date: i.date,
     week,
     plannedKey: m?.key ?? null,
-    type: m?.type ?? (i.kind === 'swim' ? 'sim' : s.types.springga && !s.types.lop ? 'springga' : 'lop'),
+    type: m?.type ?? (i.kind === 'gym' ? 'styrka' : i.kind === 'swim' ? 'sim' : s.types.springga && !s.types.lop ? 'springga' : 'lop'),
     variant: m?.variant,
-    title: m?.title ?? (i.kind === 'swim' ? 'Simning' : 'Löpning'),
+    title: m?.title ?? (i.kind === 'gym' ? 'Styrka' : i.kind === 'swim' ? 'Simning' : 'Löpning'),
     status: 'done',
     counts: true,
     light: m?.light,

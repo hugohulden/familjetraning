@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { db, type GymEntry, type Workout } from '../db/db';
-import { deleteWorkout, finishGym, setText } from '../db/store';
+import { deleteWorkout, finishGym, finishWithoutSets, saveSettings, setText } from '../db/store';
 import { gymInfo } from '../engine/plan';
 import { stepFor } from '../engine/strength';
 import { useData, useNav } from '../nav';
@@ -8,7 +8,7 @@ import { getExercise } from '../plan/exercises';
 import { ask } from '../ui/confirm';
 import { Check, Swap } from '../ui/icons';
 import { unlockAudio, useRestTimer, useWakeLock } from '../ui/restTimer';
-import { Button, Card, Sheet, Stepper, SubHeader } from '../ui/ui';
+import { Button, Card, Sheet, Stepper, SubHeader, Switch } from '../ui/ui';
 import { repText } from './Session';
 import { SwapSheet } from './Swap';
 
@@ -44,6 +44,7 @@ export function GymScreen({ id }: { id: string }) {
 
   const gym = w.gym;
   const editing = w.status === 'done';
+  const weights = editing ? !w.noWeights : s.logWeights;
   const cur = picked && gym[picked.e]?.sets[picked.set] ? picked : nextSet(gym);
   const all = gym.flatMap((g) => g.sets);
   const done = all.filter((x) => x.done).length;
@@ -106,6 +107,11 @@ export function GymScreen({ id }: { id: string }) {
             <span className="leading-relaxed">{info.warmup}</span>
           </Card>
         )}
+        {done === 0 && !editing && (
+          <Card className="!py-1">
+            <Switch on={s.logWeights} label="Logga vikter" sub="Av: bara övningar och reps" onChange={(v) => void saveSettings({ logWeights: v })} />
+          </Card>
+        )}
         {cur ? <div className="over">{pair}{inPair.length > 1 ? ' · växla mellan övningarna' : ''}</div> : (
           <Card className="flex flex-col gap-1">
             <span className="text-[21px] font-extrabold">Alla set är klara!</span>
@@ -116,6 +122,7 @@ export function GymScreen({ id }: { id: string }) {
           <ExerciseCard
             key={g.slotId}
             g={g}
+            weights={weights}
             activeSet={cur?.e === i ? cur.set : null}
             onPick={(set) => setPicked({ e: i, set })}
             onUndo={(set) => {
@@ -138,6 +145,18 @@ export function GymScreen({ id }: { id: string }) {
               ))}
             </span>
           </Card>
+        )}
+        {!editing && done === 0 && (
+          <Button
+            kind="outline"
+            onClick={async () => {
+              await finishWithoutSets(id);
+              nav.pop();
+              nav.open({ name: 'koll', id });
+            }}
+          >
+            Klart utan att bocka av set
+          </Button>
         )}
         {!editing && (
           <button
@@ -180,7 +199,7 @@ export function GymScreen({ id }: { id: string }) {
   );
 }
 
-function ExerciseCard({ g, activeSet, onPick, onUndo, onChange, onSwap, onHow }: { g: GymEntry; activeSet: number | null; onPick: (s: number) => void; onUndo: (s: number) => void; onChange: (s: number, p: Partial<GymEntry['sets'][number]>) => void; onSwap: () => void; onHow: () => void }) {
+function ExerciseCard({ g, weights, activeSet, onPick, onUndo, onChange, onSwap, onHow }: { g: GymEntry; weights: boolean; activeSet: number | null; onPick: (s: number) => void; onUndo: (s: number) => void; onChange: (s: number, p: Partial<GymEntry['sets'][number]>) => void; onSwap: () => void; onHow: () => void }) {
   const { s } = useData();
   const e = getExercise(g.exerciseId, s.customExercises);
   const active = activeSet != null;
@@ -189,7 +208,7 @@ function ExerciseCard({ g, activeSet, onPick, onUndo, onChange, onSwap, onHow }:
     <span className="text-[15px] leading-snug text-mute">
       {g.sets.length} × {repText(g.reps)}
       {e.seconds ? ' s' : ''}
-      {e.per ? `/${e.per}` : ''} · {g.last ? `förra gången ${g.last}` : 'första gången'}
+      {e.per ? `/${e.per}` : ''}{weights && ` · ${g.last ? `förra gången ${g.last}` : 'första gången'}`}
       {e.how.length > 0 && (
         <>
           {' · '}
@@ -218,7 +237,7 @@ function ExerciseCard({ g, activeSet, onPick, onUndo, onChange, onSwap, onHow }:
         <div className="flex gap-2">
           {g.sets.map((x, i) => (
             <button key={i} onClick={() => (x.done ? onUndo(i) : onPick(i))} className={`min-h-11 flex-1 rounded-xl px-1 text-base ${x.done ? 'bg-okbg font-bold' : 'bg-bg font-semibold text-mute'}`}>
-              {x.done ? setText(x.weight, x.reps, e.seconds) : `Set ${i + 1}`}
+              {x.done ? setText(weights ? x.weight : 0, x.reps, e.seconds) : `Set ${i + 1}`}
             </button>
           ))}
         </div>
@@ -237,14 +256,14 @@ function ExerciseCard({ g, activeSet, onPick, onUndo, onChange, onSwap, onHow }:
           <div key={i} className="flex gap-2.5 rounded-[14px] bg-bg px-3 py-2.5">
             <span className="w-[52px] shrink-0 pt-2.5 text-base font-semibold">Set {i + 1}</span>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <Stepper label="vikt" value={x.weight} step={stepFor(e, s.cableStep)} max={400} onChange={(v) => onChange(i, { weight: v })} unit={e.kind === 'kropp' || e.kind === 'platta' ? 'kg extra' : 'kg'} />
+              {weights && <Stepper label="vikt" value={x.weight} step={stepFor(e, s.cableStep)} max={400} onChange={(v) => onChange(i, { weight: v })} unit={e.kind === 'kropp' || e.kind === 'platta' ? 'kg extra' : 'kg'} />}
               <Stepper label={unit} value={x.reps} step={e.seconds ? 5 : 1} max={300} onChange={(v) => onChange(i, { reps: v })} unit={unit} />
             </div>
           </div>
         ) : (
           <button key={i} onClick={() => (x.done ? onUndo(i) : onPick(i))} aria-label={x.done ? `Ångra set ${i + 1}` : `Välj set ${i + 1}`} className={`flex min-h-[60px] items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-left ${x.done ? 'bg-okbg' : 'bg-bg'}`}>
             <span className="w-[52px] text-base font-semibold">Set {i + 1}</span>
-            <span className={`flex-1 text-[22px] font-extrabold ${x.done ? '' : 'text-mute'}`}>{setText(x.weight, x.reps, e.seconds)}</span>
+            <span className={`flex-1 text-[22px] font-extrabold ${x.done ? '' : 'text-mute'}`}>{setText(weights ? x.weight : 0, x.reps, e.seconds)}</span>
             {x.done && (
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-okfill text-white">
                 <Check />
@@ -253,7 +272,7 @@ function ExerciseCard({ g, activeSet, onPick, onUndo, onChange, onSwap, onHow }:
           </button>
         ),
       )}
-      <div className="text-sm font-semibold leading-snug text-ok">{g.note}</div>
+      {weights && <div className="text-sm font-semibold leading-snug text-ok">{g.note}</div>}
     </Card>
   );
 }

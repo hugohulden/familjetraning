@@ -8,7 +8,7 @@ import { isLight, weekOf } from '../engine/calendar';
 import { buildWeek, type Moves, type Week } from '../engine/plan';
 import { signalsFrom, strengthPain } from '../engine/signals';
 import type { Signals } from '../engine/running';
-import { findSlot, gymItems, isRecord, repsFor, setsFor, suggest, type Feel, type GymHistory } from '../engine/strength';
+import { findSlot, gymItems, gymMinutes, isRecord, repsFor, setsFor, suggest, type Feel, type GymHistory } from '../engine/strength';
 import { swimHundreds, swimTotal } from '../engine/swim';
 import { db, uid, type GymEntry, type PostStats, type Workout } from './db';
 
@@ -125,7 +125,7 @@ export async function logExtra(i: LogInput & { title: string; type: SessionType;
 export async function exerciseHistory(exerciseId: string, exceptId?: string): Promise<GymHistory[]> {
   const ws = await db.workouts.where('type').equals('styrka').toArray();
   return ws
-    .filter((w) => w.status === 'done' && w.id !== exceptId)
+    .filter((w) => w.status === 'done' && !w.noWeights && w.id !== exceptId)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
     .flatMap((w) =>
       (w.gym ?? [])
@@ -208,7 +208,9 @@ export async function finishGym(id: string, extra: Partial<Workout> = {}): Promi
   const s = await loadSettings();
   let highlight: string | undefined;
   let bestGain = 0;
-  for (const e of w.gym ?? []) {
+  const noWeights = w.status === 'done' ? w.noWeights : !s.logWeights;
+  const gym = noWeights ? w.gym?.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x, weight: 0 })) })) : w.gym;
+  for (const e of noWeights ? [] : (w.gym ?? [])) {
     const sets = e.sets.filter((x) => x.done);
     const history = await exerciseHistory(e.exerciseId, id);
     if (!isRecord(sets, history)) continue;
@@ -220,9 +222,15 @@ export async function finishGym(id: string, extra: Partial<Workout> = {}): Promi
   }
   // Ett pass som legat öppet länge ska inte bli flera timmar långt.
   const minutes = w.status === 'done' ? w.minutes : Math.min(120, Math.max(1, Math.round((Date.now() - w.startedAt) / 60000)));
-  const rec: Workout = { ...w, status: 'done', minutes, highlight, ...extra };
+  const rec: Workout = { ...w, gym, noWeights, status: 'done', minutes, highlight, ...extra };
   await db.workouts.put(rec);
   return rec;
+}
+
+/** Passet är gjort, men utan att seten bockats av i appen. */
+export async function finishWithoutSets(id: string): Promise<void> {
+  const w = await db.workouts.get(id);
+  if (w?.status === 'active') await db.workouts.put({ ...w, gym: undefined, status: 'done', minutes: gymMinutes(w.week) });
 }
 
 export const updateWorkout = (id: string, patch: Partial<Workout>) => db.workouts.update(id, patch);

@@ -16,6 +16,7 @@ import { DaysScreen, LookScreen, TypesScreen } from './screens/Settings';
 import { ShareSheet } from './screens/Share';
 import { StatsScreen } from './screens/Stats';
 import { TodayScreen } from './screens/Today';
+import { WatchGymScreen } from './screens/WatchGym';
 import { WeekScreen } from './screens/Week';
 import { sendPlan, syncIntervals } from './sync/sync';
 import { ConfirmHost } from './ui/confirm';
@@ -154,6 +155,8 @@ function TopScreen({ top }: { top: Screen }) {
       return <SessionScreen sessionKey={top.key} week={top.week} />;
     case 'statistik':
       return <StatsScreen />;
+    case 'styrkaklocka':
+      return <WatchGymScreen variant={top.variant} />;
     case 'garmin':
       return <GarminScreen />;
     case 'familjeinst':

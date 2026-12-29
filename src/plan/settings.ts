@@ -26,6 +26,8 @@ export interface AppSettings {
   customExercises: CustomExercise[];
   cableStep: number;
   restSec: number;
+  /** false = bara övningar och reps, inga vikter. */
+  logWeights: boolean;
   soundOn: boolean;
   theme: 'light' | 'dark' | 'auto';
   lastBackupAt: string | null;
@@ -60,6 +62,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   customExercises: [],
   cableStep: 5,
   restSec: 60,
+  logWeights: true,
   soundOn: true,
   theme: 'light',
   lastBackupAt: null,

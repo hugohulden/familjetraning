@@ -20,7 +20,7 @@ export interface IntervalsActivity {
 export interface Imported {
   externalId: string;
   date: ISODate;
-  kind: 'run' | 'swim';
+  kind: 'run' | 'swim' | 'gym';
   meters: number;
   minutes: number;
   avgHr?: number;
@@ -28,32 +28,43 @@ export interface Imported {
 }
 
 export function toImported(a: IntervalsActivity): Imported | null {
-  const kind = /run/i.test(a.type ?? '') ? 'run' : /swim/i.test(a.type ?? '') ? 'swim' : null;
-  // För simning räknas vilan mellan hundringarna som träningstid.
-  const sec = kind === 'swim' ? a.elapsed_time || a.moving_time || 0 : a.moving_time || a.elapsed_time || 0;
-  if (!kind || !a.distance || a.distance < 200 || !sec) return null;
+  const kind = /run/i.test(a.type ?? '') ? 'run' : /swim/i.test(a.type ?? '') ? 'swim' : a.type === 'WeightTraining' ? 'gym' : null;
+  // För simning och styrka räknas vilan som träningstid.
+  const sec = kind === 'swim' || kind === 'gym' ? a.elapsed_time || a.moving_time || 0 : a.moving_time || a.elapsed_time || 0;
+  if (!kind || !sec) return null;
+  if (kind === 'gym' ? sec < 300 : !a.distance || a.distance < 200) return null;
   return {
     externalId: `intervals:${a.id}`,
     date: a.start_date_local.slice(0, 10),
     kind,
-    meters: Math.round(a.distance),
+    meters: Math.round(a.distance ?? 0),
     minutes: Math.max(1, Math.round(sec / 60)),
     avgHr: a.average_heartrate ? Math.round(a.average_heartrate) : undefined,
     name: a.name ?? '',
   };
 }
 
-const fits = (kind: Imported['kind'], type: string) => (kind === 'run' ? type === 'lop' || type === 'springga' : type === 'sim');
+const fits = (kind: Imported['kind'], type: string) => (kind === 'run' ? type === 'lop' || type === 'springga' : type === (kind === 'gym' ? 'styrka' : 'sim'));
+/** Cross Challenge och liknande körs ofta som styrka på klockan. Yogan räknas inte hit. */
+const isClass = (x: { type: string; counts: boolean }) => x.type === 'fast' && x.counts;
 
 /** Samma dag först, annars närmaste ogjorda pass av samma slag inom två dagar. Vid lika: närmast i tid. */
 export function matchPlanned(i: Imported, sessions: Session[], taken: Set<string>): Session | null {
   const gap = (s: Session) => Math.abs(diffDays(s.date, i.date));
   const off = (s: Session) => Math.abs(s.minutes - i.minutes);
+  if (i.kind === 'gym' && !sessions.some((s) => s.type === 'styrka' && s.date === i.date && !taken.has(s.key))) {
+    const cls = sessions.filter((s) => isClass(s) && s.date === i.date);
+    if (cls.length) return cls.find((s) => !taken.has(s.key)) ?? null;
+  }
   return sessions.filter((s) => fits(i.kind, s.type) && !taken.has(s.key) && gap(s) <= 2).sort((a, b) => gap(a) - gap(b) || off(a) - off(b))[0] ?? null;
 }
 
 /** Redan loggat för hand samma dag? Då fylls det på med klockans siffror. */
 export function findManual(i: Imported, logs: Workout[]): Workout | undefined {
+  if (i.kind === 'gym') {
+    const same = logs.filter((w) => w.status === 'done' && !w.externalId && w.date === i.date);
+    return same.find((w) => w.type === 'styrka') ?? same.find(isClass);
+  }
   const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(3, b * 0.25);
   return logs
     .filter((w) => w.status === 'done' && !w.externalId && w.date === i.date && fits(i.kind, w.type))

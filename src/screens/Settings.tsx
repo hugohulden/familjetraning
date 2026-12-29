@@ -89,6 +89,12 @@ export function TypesScreen() {
             <Switch on={s.foot} label="Var försiktig med foten" sub="Frågar om foten efter passen" onChange={(v) => void saveSettings({ foot: v })} />
           </Card>
         )}
+        {s.types.styrka && (
+          <Card className="flex flex-col gap-3">
+            <div className="text-[17px] font-bold">Styrka</div>
+            <Switch on={s.logWeights} label="Logga vikter" sub="Av: bara övningar och reps" onChange={(v) => void saveSettings({ logWeights: v })} />
+          </Card>
+        )}
         {s.types.sim && swim && (
           <Card className="flex flex-col gap-3">
             <div className="text-[17px] font-bold">Sim</div>

@@ -5,7 +5,7 @@ import { syncIntervals } from '../sync/sync';
 import { ask } from '../ui/confirm';
 import { Watch } from '../ui/icons';
 import { toast } from '../ui/toast';
-import { Button, Card, Field, Segmented, SubHeader, Switch, inputCls } from '../ui/ui';
+import { Button, Card, Field, Row, Segmented, SubHeader, Switch, inputCls } from '../ui/ui';
 import { when } from './Family';
 
 /** Kortet på Mer och överst på undersidan. */
@@ -15,10 +15,10 @@ export function GarminCard({ onOpen }: { onOpen?: () => void }) {
   const on = !!s.intervalsApiKey;
   const bad = s.lastSyncError || !!s.lastPlanError;
   const status = !on
-    ? 'Koppla klockan så bockas löpning och simning av automatiskt.'
+    ? 'Koppla klockan så bockas löpning, simning och styrka av automatiskt.'
     : s.lastSyncError
       ? s.lastSyncMessage
-      : `Löpning och simning från klockan kommer in av sig själva. ${s.lastSyncAt ? `Senast hämtat ${when(s.lastSyncAt)}.` : ''}${s.lastPlanError ? ` Planen kunde inte skickas: ${s.lastPlanError}` : ''}`;
+      : `Löpning, simning och styrka från klockan kommer in av sig själva. ${s.lastSyncAt ? `Senast hämtat ${when(s.lastSyncAt)}.` : ''}${s.lastPlanError ? ` Planen kunde inte skickas: ${s.lastPlanError}` : ''}`;
   return (
     <Card className="flex flex-col gap-3">
       <button className="flex items-center gap-3 text-left" onClick={onOpen} disabled={!onOpen}>
@@ -121,8 +121,13 @@ export function GarminScreen() {
             {busy ? 'Kopplar…' : 'Spara'}
           </Button>
         </Card>
+        {s.types.styrka && (
+          <div className="overflow-hidden rounded-[20px] bg-card">
+            <Row title="Styrka på klockan" sub="Övningar och reps på klockan, utan telefon" onClick={() => nav.push({ name: 'styrkaklocka' })} />
+          </div>
+        )}
         <Card className="flex flex-col gap-3">
-          <Switch on={s.sendPlan} label="Skicka pass till klockan" sub="Löpning, springgå och sim två veckor framåt. Styrkan loggar du här i appen." onChange={(v) => void saveSettings({ sendPlan: v })} />
+          <Switch on={s.sendPlan} label="Skicka pass till klockan" sub="Löpning, springgå och sim två veckor framåt. Styrkan läggs in en gång, se Styrka på klockan." onChange={(v) => void saveSettings({ sendPlan: v })} />
           <div className="text-[15px] leading-normal text-mute">Intervals.icu skickar ungefär en vecka i taget vidare till Garmin, så pass längre fram dyker upp på klockan när det närmar sig.</div>
           <Field label="Bassängens längd">
             <Segmented value={String(s.poolLength) as '25' | '50'} onChange={(v) => void saveSettings({ poolLength: v === '50' ? 50 : 25 })} options={[{ value: '25', label: '25 m' }, { value: '50', label: '50 m' }]} />

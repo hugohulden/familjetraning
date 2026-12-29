@@ -38,9 +38,9 @@ export function SessionScreen({ sessionKey, week }: { sessionKey: string; week: 
                 </div>
               </div>
             </div>
-            {log.type !== 'styrka' && log.type !== 'fast' && <EditNumbers key={log.id} id={log.id} minutes={log.minutes} km={log.km} meters={log.meters} onlyTime={swapped} />}
+            {!log.gym && log.type !== 'fast' && <EditNumbers key={log.id} id={log.id} minutes={log.minutes} km={log.km} meters={log.meters} onlyTime={swapped || log.type === 'styrka'} />}
             <div className="grid grid-cols-2 gap-2">
-              {log.type === 'styrka' && (
+              {log.gym && (
                 <Button kind="outline" onClick={() => nav.push({ name: 'gym', id: log.id })}>
                   Visa set
                 </Button>
@@ -69,6 +69,11 @@ export function SessionScreen({ sessionKey, week }: { sessionKey: string; week: 
         {!swapped && <Content x={x} />}
         {!log && (x.type === 'styrka' || x.type === 'fast') && (
           <Button onClick={() => (x.type === 'styrka' ? void startGym(x).then((id) => nav.push({ name: 'gym', id })) : void start(x).then(nav.pop))}>{x.type === 'styrka' ? 'Starta' : 'Klart'}</Button>
+        )}
+        {!log && x.type === 'styrka' && (
+          <Button kind="outline" onClick={() => nav.push({ name: 'styrkaklocka', variant: x.variant === 'B' ? 'B' : 'A' })}>
+            Träna med klockan i stället
+          </Button>
         )}
         {!log && x.type !== 'styrka' && x.type !== 'fast' && <LogCard x={x} />}
         {!log && (

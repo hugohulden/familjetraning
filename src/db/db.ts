@@ -45,6 +45,8 @@ export interface Workout {
   checked?: boolean;
   note?: string;
   gym?: GymEntry[];
+  /** Styrkepass utan vikter. Påverkar inte viktförslagen. */
+  noWeights?: boolean;
   highlight?: string;
   source: 'app' | 'intervals';
   externalId?: string;
