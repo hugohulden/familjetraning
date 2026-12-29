@@ -1,4 +1,4 @@
-import { logFor, weekFrom } from '../db/store';
+import { hasDoneSets, isReplaced, logFor, weekFrom } from '../db/store';
 import { minutesOf, weekStreak } from '../engine/stats';
 import { PLAN_START, weekOf } from '../engine/calendar';
 import { useCachedFeed } from '../family/feed';
@@ -122,6 +122,11 @@ function Hero({ x }: { x: Session }) {
           Flytta
         </button>
       </div>
+      {!hasDoneSets(active) && (
+        <button onClick={() => nav.open({ name: 'surf', session: x })} className="h-14 rounded-2xl border-2 border-white/40 text-[17px] font-semibold active:bg-white/10">
+          Surf i stället
+        </button>
+      )}
     </div>
   );
 }
@@ -136,8 +141,8 @@ function Small({ x }: { x: Session }) {
     <Card className="flex items-center gap-3">
       {log && <DoneDot />}
       <button className="min-w-0 flex-1 text-left" onClick={() => nav.push({ name: 'pass', key: x.key, week: x.week })}>
-        <span className="block text-[17px] font-bold">{x.title}</span>
-        <span className="block text-[15px] text-mute">{log ? `Klart · ${log.minutes} min` : [x.time && `kl. ${x.time}`, `${x.minutes} min`].filter(Boolean).join(' · ')}</span>
+        <span className="block text-[17px] font-bold">{isReplaced(log) ? log!.title : x.title}</span>
+        <span className="block text-[15px] text-mute">{log ? `Klart · ${log.minutes} min${isReplaced(log) ? ` · i stället för ${x.title}` : ''}` : [x.time && `kl. ${x.time}`, `${x.minutes} min`].filter(Boolean).join(' · ')}</span>
       </button>
       {!log && (
         <Button kind="soft" onClick={() => void start(x)}>

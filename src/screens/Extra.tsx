@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { logExtra } from '../db/store';
+import { logExtra, replaceWithSurf } from '../db/store';
 import { useData, useNav } from '../nav';
-import type { SessionType } from '../plan/types';
+import type { Session, SessionType } from '../plan/types';
 import { Button, Field, Segmented, Sheet, inputCls } from '../ui/ui';
 import { Numbers } from './Session';
 
@@ -45,6 +45,29 @@ export function ExtraSheet() {
         }}
       >
         Spara passet
+      </Button>
+    </Sheet>
+  );
+}
+
+/** Surfade ni i stället? Surfen tar det planerade passets plats. */
+export function SurfSheet({ session: x }: { session: Session }) {
+  const nav = useNav();
+  const [min, setMin] = useState(60);
+  return (
+    <Sheet onClose={nav.close} label="Surf i stället">
+      <div>
+        <h2 className="text-2xl font-extrabold">Surf i stället</h2>
+        <p className="text-[15px] text-mute">Ersätter {x.title}. Räknas som veckans pass.</p>
+      </div>
+      <Numbers min={min} setMin={setMin} setKm={() => {}} setM={() => {}} />
+      <Button
+        onClick={async () => {
+          const w = await replaceWithSurf(x, min);
+          nav.open({ name: 'dela', id: w.id });
+        }}
+      >
+        Spara surfen
       </Button>
     </Sheet>
   );

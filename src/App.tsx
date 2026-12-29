@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { usePlanData, useSettings } from './db/store';
+import { isReplaced, usePlanData, useSettings } from './db/store';
 import { fetchFeed, flushOutbox } from './family/feed';
 import { DataCtx, NavCtx, type Nav, type Overlay, type Screen, type Tab } from './nav';
 import { CheckSheet } from './screens/Check';
-import { ExtraSheet } from './screens/Extra';
+import { ExtraSheet, SurfSheet } from './screens/Extra';
 import { FamilyScreen, ProfileScreen } from './screens/Family';
 import { FamilySettings } from './screens/FamilySettings';
 import { GarminScreen } from './screens/Garmin';
@@ -81,7 +81,7 @@ export default function App() {
   }, [onboarded]);
 
   // Flyttade pass, nya dagar och ändrad nivå skickas till klockan strax efteråt.
-  const planKey = s && plan ? JSON.stringify([s.slots, s.types, s.shortSwim, s.swimStart, s.poolLength, plan.moves, plan.signals]) : '';
+  const planKey = s && plan ? JSON.stringify([s.slots, s.types, s.shortSwim, s.swimStart, s.poolLength, plan.moves, plan.signals, plan.workouts.filter(isReplaced).map((w) => w.plannedKey)]) : '';
   const [firstKey, setFirstKey] = useState('');
   useEffect(() => {
     if (!planKey || !onboarded) return;
@@ -138,6 +138,7 @@ export default function App() {
         {overlay?.name === 'koll' && <CheckSheet key={overlay.id} id={overlay.id} />}
         {overlay?.name === 'dela' && <ShareSheet key={overlay.id} id={overlay.id} />}
         {overlay?.name === 'extra' && <ExtraSheet />}
+        {overlay?.name === 'surf' && <SurfSheet key={overlay.session.key} session={overlay.session} />}
         <ConfirmHost />
         <ToastHost />
       </NavCtx.Provider>

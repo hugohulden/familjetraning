@@ -97,6 +97,23 @@ export async function logPlanned(s: Session, i: LogInput): Promise<Workout> {
   });
 }
 
+/** Surf i stället för ett planerat pass. Planens pass räknas som gjort, men stör inte löpning, styrka eller sim. */
+export async function replaceWithSurf(s: Session, minutes: number): Promise<Workout> {
+  const rec: Workout = { id: uid(), date: s.date, week: s.week, plannedKey: s.key, type: 'annat', title: 'Surf', status: 'done', counts: true, minutes, checked: true, source: 'app', startedAt: Date.now(), createdAt: Date.now() };
+  return db.transaction('rw', db.workouts, async () => {
+    const same = await db.workouts.where('plannedKey').equals(s.key).toArray();
+    const old = same.find((w) => w.status === 'done');
+    if (old) return old;
+    // Ett styrkepass som öppnats men inte börjat på städas bort.
+    await db.workouts.bulkDelete(same.map((w) => w.id));
+    await db.workouts.put(rec);
+    return rec;
+  });
+}
+/** Passet är gjort som något annat än planen sa. */
+export const isReplaced = (w?: Workout) => !!w?.plannedKey && w.type === 'annat';
+export const hasDoneSets = (w?: Workout) => !!w?.gym?.some((e) => e.sets.some((x) => x.done));
+
 export async function logExtra(i: LogInput & { title: string; type: SessionType; date: ISODate }): Promise<Workout> {
   const rec: Workout = { id: uid(), date: i.date, week: weekOf(i.date), plannedKey: null, type: i.type, title: i.title, status: 'done', counts: true, minutes: i.minutes, km: i.km, meters: i.meters, pain: i.pain, feel: i.feel, checked: true, source: 'app', startedAt: Date.now(), createdAt: Date.now() };
   await db.workouts.put(rec);

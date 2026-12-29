@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { logFor, statsOf, statsText, weekFrom } from '../db/store';
+import { isReplaced, logFor, statsOf, statsText, weekFrom } from '../db/store';
 import { weekOf } from '../engine/calendar';
 import { minutesOf } from '../engine/stats';
 import { DAY_NAMES, addDays, formatShort } from '../lib/dates';
@@ -64,8 +64,8 @@ export function WeekScreen() {
                   <div key={x.key} className="flex items-center gap-3">
                     {log && <DoneDot size={36} />}
                     <button className="min-w-0 flex-1 text-left" onClick={() => nav.push({ name: 'pass', key: x.key, week })}>
-                      <span className="block text-[18px] font-bold">{x.title}</span>
-                      <span className="block text-[15px] text-mute">{log ? statsText(statsOf(log)) : [x.time && `kl. ${x.time}`, `${x.minutes} min`, ['sim', 'springga'].includes(x.type) && x.summary].filter(Boolean).join(' · ')}</span>
+                      <span className="block text-[18px] font-bold">{isReplaced(log) ? log!.title : x.title}</span>
+                      <span className="block text-[15px] text-mute">{log ? `${statsText(statsOf(log))}${isReplaced(log) ? ` · i stället för ${x.title}` : ''}` : [x.time && `kl. ${x.time}`, `${x.minutes} min`, ['sim', 'springga'].includes(x.type) && x.summary].filter(Boolean).join(' · ')}</span>
                     </button>
                     {!log && (
                       <Button kind="soft" onClick={() => nav.open({ name: 'flytta', session: x })}>

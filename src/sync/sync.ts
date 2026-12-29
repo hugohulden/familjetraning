@@ -1,5 +1,5 @@
 import { db, uid, type Workout } from '../db/db';
-import { loadPlanData, loadSettings, saveSettings, weekFrom } from '../db/store';
+import { isReplaced, loadPlanData, loadSettings, saveSettings, weekFrom } from '../db/store';
 import { PLAN_START, weekOf } from '../engine/calendar';
 import { swimHundreds } from '../engine/swim';
 import { addDays, mondayOf, today } from '../lib/dates';
@@ -89,6 +89,8 @@ async function doSend() {
   const last = addDays(day, 13);
   try {
     const data = await loadPlanData();
+    // Pass som ersatts med surf ska bort från klockan, gjorda pass får ligga kvar.
+    const replaced = new Set(data.workouts.filter(isReplaced).map((w) => w.plannedKey!));
     const doneKeys = new Set(data.workouts.filter((w) => w.status === 'done' && w.plannedKey).map((w) => w.plannedKey!));
     const w = weekOf(day);
     const want = [w, w + 1, w + 2]
@@ -98,7 +100,7 @@ async function doSend() {
       .filter((x): x is NonNullable<typeof x> => !!x);
     // Från måndagen: ett missat pass som flyttats framåt ska flyttas, inte dubbleras.
     const have = await fetchEvents(cfg(s), mondayOf(day), addDays(mondayOf(day), 20));
-    await applyDiff(cfg(s), diffEvents(want, have, day, doneKeys));
+    await applyDiff(cfg(s), diffEvents(want, have, day, new Set([...doneKeys].filter((k) => !replaced.has(k)))));
     await saveSettings({ lastPlanSentAt: new Date().toISOString(), lastPlanError: null });
   } catch (e) {
     await saveSettings({ lastPlanError: msgOf(e) });

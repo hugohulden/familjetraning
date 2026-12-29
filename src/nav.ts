@@ -14,7 +14,7 @@ export type Screen =
   | { name: 'typer' }
   | { name: 'utseende' }
   | { name: 'profil'; userId: string };
-export type Overlay = { name: 'flytta'; session: Session } | { name: 'koll'; id: string } | { name: 'dela'; id: string } | { name: 'extra' };
+export type Overlay = { name: 'flytta'; session: Session } | { name: 'koll'; id: string } | { name: 'dela'; id: string } | { name: 'extra' } | { name: 'surf'; session: Session };
 
 export interface Nav {
   push: (s: Screen) => void;

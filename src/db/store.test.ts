@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { PROFILES } from '../plan/profiles';
 import { exportAll, importAll } from './backup';
 import { db } from './db';
-import { addCustomExercise, exerciseHistory, finishGym, loadPlanData, loadSettings, logPlanned, moveSession, saveSettings, startGym, swapExercise, weekFrom } from './store';
+import { addCustomExercise, exerciseHistory, finishGym, loadPlanData, isReplaced, loadSettings, logFor, logPlanned, moveSession, replaceWithSurf, saveSettings, startGym, swapExercise, weekFrom } from './store';
 
 const pick = async (week: number, slot: string) => weekFrom(week, await loadSettings(), await loadPlanData()).sessions.find((s) => s.slotId === slot)!;
 async function doGym(week: number, slot: string, weight: number, reps: number) {
@@ -60,6 +60,18 @@ describe('plan och logg', () => {
     const s = await pick(1, 'lop-kort');
     await Promise.all([logPlanned(s, { minutes: 35 }), logPlanned(s, { minutes: 35 })]);
     expect(await db.workouts.count()).toBe(1);
+  });
+  it('surf tar passets plats, räknas och stör inte styrkan', async () => {
+    const s = await pick(1, 'styrka-a');
+    await startGym(s);
+    await Promise.all([replaceWithSurf(s, 90), replaceWithSurf(s, 90)]);
+    const d = await loadPlanData();
+    expect(d.workouts).toHaveLength(1);
+    expect(logFor(s.key, d)).toMatchObject({ title: 'Surf', type: 'annat', counts: true, minutes: 90, date: s.date });
+    expect(isReplaced(logFor(s.key, d))).toBe(true);
+    expect(await exerciseHistory('knaboj')).toHaveLength(0);
+    await db.workouts.clear();
+    expect(logFor(s.key, await loadPlanData())).toBeUndefined();
   });
   it('flytta och flytta tillbaka', async () => {
     await moveSession(await pick(1, 'sim'), 3);

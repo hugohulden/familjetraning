@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { deleteWorkout, logFor, logPlanned, startGym, updateWorkout, weekFrom, statsOf, statsText } from '../db/store';
+import { deleteWorkout, hasDoneSets, isReplaced, logFor, logPlanned, startGym, updateWorkout, weekFrom, statsOf, statsText } from '../db/store';
 import { runWalkText } from '../engine/running';
 import { gymInfo } from '../engine/plan';
 import { gymItems } from '../engine/strength';
@@ -14,15 +14,17 @@ import { DoneDot } from './Today';
 import { useStart } from './actions';
 
 export function SessionScreen({ sessionKey, week }: { sessionKey: string; week: number }) {
-  const { s, plan } = useData();
+  const { s, plan, today } = useData();
   const nav = useNav();
   const start = useStart();
   const x = weekFrom(week, s, plan).sessions.find((o) => o.key === sessionKey);
   if (!x) return <SubHeader title="Passet finns inte längre" onBack={nav.pop} />;
   const log = logFor(x.key, plan);
+  const swapped = isReplaced(log);
+  const active = plan.workouts.find((w) => w.status === 'active' && w.plannedKey === x.key);
   return (
     <div className="pb-10">
-      <SubHeader title={x.title} sub={[`${DAY_NAMES[x.day]} ${formatShort(x.date)}`, x.time && `kl. ${x.time}`, `ca ${x.minutes} min`].filter(Boolean).join(' · ')} onBack={nav.pop} />
+      <SubHeader title={swapped ? log!.title : x.title} sub={[`${DAY_NAMES[x.day]} ${formatShort(x.date)}`, ...(swapped ? [`i stället för ${x.title}`] : [x.time && `kl. ${x.time}`, `ca ${x.minutes} min`])].filter(Boolean).join(' · ')} onBack={nav.pop} />
       <div className="flex flex-col gap-3 px-4">
         {log && (
           <Card className="flex flex-col gap-3">
@@ -36,7 +38,7 @@ export function SessionScreen({ sessionKey, week }: { sessionKey: string; week: 
                 </div>
               </div>
             </div>
-            {log.type !== 'styrka' && log.type !== 'fast' && <EditNumbers key={log.id} id={log.id} minutes={log.minutes} km={log.km} meters={log.meters} />}
+            {log.type !== 'styrka' && log.type !== 'fast' && <EditNumbers key={log.id} id={log.id} minutes={log.minutes} km={log.km} meters={log.meters} onlyTime={swapped} />}
             <div className="grid grid-cols-2 gap-2">
               {log.type === 'styrka' && (
                 <Button kind="outline" onClick={() => nav.push({ name: 'gym', id: log.id })}>
@@ -64,7 +66,7 @@ export function SessionScreen({ sessionKey, week }: { sessionKey: string; week: 
             </div>
           </Card>
         )}
-        <Content x={x} />
+        {!swapped && <Content x={x} />}
         {!log && (x.type === 'styrka' || x.type === 'fast') && (
           <Button onClick={() => (x.type === 'styrka' ? void startGym(x).then((id) => nav.push({ name: 'gym', id })) : void start(x).then(nav.pop))}>{x.type === 'styrka' ? 'Starta' : 'Klart'}</Button>
         )}
@@ -72,6 +74,11 @@ export function SessionScreen({ sessionKey, week }: { sessionKey: string; week: 
         {!log && (
           <Button kind="outline" onClick={() => nav.open({ name: 'flytta', session: x })}>
             Flytta
+          </Button>
+        )}
+        {!log && x.date <= today && !hasDoneSets(active) && (
+          <Button kind="outline" onClick={() => nav.open({ name: 'surf', session: x })}>
+            Surf i stället
           </Button>
         )}
       </div>
@@ -193,7 +200,7 @@ export function Numbers({ min, setMin, km, setKm, m, setM }: { min: number; setM
   );
 }
 
-function EditNumbers({ id, minutes, km, meters }: { id: string; minutes: number; km?: number; meters?: number }) {
+function EditNumbers({ id, minutes, km, meters, onlyTime }: { id: string; minutes: number; km?: number; meters?: number; onlyTime?: boolean }) {
   const swim = meters !== undefined;
-  return <Numbers min={minutes} setMin={(v) => void updateWorkout(id, { minutes: v })} km={swim ? undefined : (km ?? 0)} setKm={(v) => void updateWorkout(id, { km: v || undefined })} m={meters} setM={(v) => void updateWorkout(id, { meters: v })} />;
+  return <Numbers min={minutes} setMin={(v) => void updateWorkout(id, { minutes: v })} km={swim || onlyTime ? undefined : (km ?? 0)} setKm={(v) => void updateWorkout(id, { km: v || undefined })} m={meters} setM={(v) => void updateWorkout(id, { meters: v })} />;
 }
