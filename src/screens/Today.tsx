@@ -114,19 +114,19 @@ function Hero({ x }: { x: Session }) {
         {facts}
         {x.detail && <div className="line-clamp-3">{x.detail}</div>}
       </div>
+      <button onClick={() => void start(x)} className="h-14 rounded-2xl bg-white text-[19px] font-bold text-[#1F4E8C] active:opacity-80">
+        {active ? 'Fortsätt' : startLabel(x)}
+      </button>
       <div className="flex gap-2.5">
-        <button onClick={() => void start(x)} className="h-14 flex-1 rounded-2xl bg-white text-[19px] font-bold text-[#1F4E8C] active:opacity-80">
-          {active ? 'Fortsätt' : startLabel(x)}
-        </button>
-        <button onClick={() => nav.open({ name: 'flytta', session: x })} className="h-14 w-[110px] rounded-2xl border-2 border-white/40 text-[17px] font-semibold active:bg-white/10">
+        {!hasDoneSets(active) && (
+          <button onClick={() => nav.open({ name: 'surf', session: x })} className="h-14 min-w-0 flex-[3] rounded-2xl border-2 border-white/40 text-[17px] font-semibold active:bg-white/10">
+            Surf i stället
+          </button>
+        )}
+        <button onClick={() => nav.open({ name: 'flytta', session: x })} className="h-14 min-w-[76px] flex-1 rounded-2xl border-2 border-white/40 text-[17px] font-semibold active:bg-white/10">
           Flytta
         </button>
       </div>
-      {!hasDoneSets(active) && (
-        <button onClick={() => nav.open({ name: 'surf', session: x })} className="h-14 rounded-2xl border-2 border-white/40 text-[17px] font-semibold active:bg-white/10">
-          Surf i stället
-        </button>
-      )}
     </div>
   );
 }
