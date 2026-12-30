@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { isReplaced, usePlanData, useSettings } from './db/store';
+import { pulseFor } from './engine/pulse';
 import { fetchFeed, flushOutbox } from './family/feed';
 import { DataCtx, NavCtx, type Nav, type Overlay, type Screen, type Tab } from './nav';
 import { CheckSheet } from './screens/Check';
@@ -82,7 +83,7 @@ export default function App() {
   }, [onboarded]);
 
   // Flyttade pass, nya dagar och ändrad nivå skickas till klockan strax efteråt.
-  const planKey = s && plan ? JSON.stringify([s.slots, s.types, s.shortSwim, s.swimStart, s.poolLength, plan.moves, plan.signals, plan.workouts.filter(isReplaced).map((w) => w.plannedKey)]) : '';
+  const planKey = s && plan ? JSON.stringify([s.slots, s.types, s.shortSwim, s.swimStart, s.poolLength, plan.moves, plan.signals, plan.workouts.filter(isReplaced).map((w) => w.plannedKey), pulseFor('lop', s, plan.workouts, day), pulseFor('springga', s, plan.workouts, day), s.remoteLthr]) : '';
   const [firstKey, setFirstKey] = useState('');
   useEffect(() => {
     if (!planKey || !onboarded) return;

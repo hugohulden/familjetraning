@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { deleteWorkout, hasDoneSets, isReplaced, logFor, logPlanned, startGym, updateWorkout, weekFrom, statsOf, statsText } from '../db/store';
+import { pulseFor, pulseVerdict } from '../engine/pulse';
 import { runWalkText } from '../engine/running';
 import { gymInfo } from '../engine/plan';
 import { gymItems } from '../engine/strength';
 import { swimLines, swimTotal } from '../engine/swim';
 import { DAY_NAMES, formatShort } from '../lib/dates';
 import { useData, useNav } from '../nav';
+import { aboutSession } from '../plan/about';
 import { getExercise } from '../plan/exercises';
+import type { Workout } from '../db/db';
 import type { Session } from '../plan/types';
 import { ask } from '../ui/confirm';
 import { Button, Card, Stepper, SubHeader } from '../ui/ui';
@@ -66,7 +69,9 @@ export function SessionScreen({ sessionKey, week }: { sessionKey: string; week: 
             </div>
           </Card>
         )}
+        {!swapped && (x.type === 'lop' || x.type === 'springga') && <PulseCard kind={x.type} log={log} />}
         {!swapped && <Content x={x} />}
+        {!swapped && <AboutCard x={x} />}
         {!log && (x.type === 'styrka' || x.type === 'fast') && (
           <Button onClick={() => (x.type === 'styrka' ? void startGym(x).then((id) => nav.push({ name: 'gym', id })) : void start(x).then(nav.pop))}>{x.type === 'styrka' ? 'Starta' : 'Klart'}</Button>
         )}
@@ -208,4 +213,75 @@ export function Numbers({ min, setMin, km, setKm, m, setM }: { min: number; setM
 function EditNumbers({ id, minutes, km, meters, onlyTime }: { id: string; minutes: number; km?: number; meters?: number; onlyTime?: boolean }) {
   const swim = meters !== undefined;
   return <Numbers min={minutes} setMin={(v) => void updateWorkout(id, { minutes: v })} km={swim || onlyTime ? undefined : (km ?? 0)} setKm={(v) => void updateWorkout(id, { km: v || undefined })} m={meters} setM={(v) => void updateWorkout(id, { meters: v })} />;
+}
+
+function AboutCard({ x }: { x: Session }) {
+  const { s } = useData();
+  const a = aboutSession(x, s.foot);
+  if (!a) return null;
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="text-lg font-bold">Om passet</div>
+      <Part label="Varför">{a.why}</Part>
+      <Part label="Så ska det kännas">{a.feel}</Part>
+      <Part label="Tänk på">
+        <ul className="flex list-disc flex-col gap-1.5 pl-5">
+          {a.how.map((h) => (
+            <li key={h}>{h}</li>
+          ))}
+        </ul>
+      </Part>
+    </Card>
+  );
+}
+
+/** Pulsmålet, eller omdömet när passet är gjort. */
+function PulseCard({ kind, log }: { kind: 'lop' | 'springga'; log?: Workout }) {
+  const { s, plan, today } = useData();
+  const nav = useNav();
+  const on = !!s.intervalsApiKey;
+  const p = on ? pulseFor(kind, s, plan.workouts, log?.date ?? today, log) : null;
+  if (log && (!p || !log.avgHr)) return null;
+  if (!p)
+    return (
+      <Card className="flex flex-col gap-3">
+        <div className="text-[17px] font-bold">Puls</div>
+        <div className="text-[15px] leading-normal text-mute">{on ? 'Skriv födelseår eller maxpuls så räknar appen ut ungefär vilken puls du ska ligga på.' : 'Koppla klockan så får du veta ungefär vilken puls du ska ligga på.'}</div>
+        <Button kind="outline" onClick={() => nav.push({ name: 'garmin' })}>
+          {on ? 'Fyll i' : 'Koppla klockan'}
+        </Button>
+      </Card>
+    );
+  const span = p.high - p.low;
+  const avg = log?.avgHr;
+  // Skalan går ett halvt glapp utanför på varje sida.
+  const pos = (n: number) => `${Math.min(100, Math.max(0, ((n - p.low + span / 2) / (span * 2)) * 100))}%`;
+  return (
+    <Card className="flex flex-col gap-3">
+      <div>
+        <div className="over">{avg ? 'Din snittpuls' : 'Puls'}</div>
+        <div className="text-[28px] font-extrabold leading-tight">{avg ?? `Runt ${p.aim}`}</div>
+      </div>
+      <div aria-hidden="true">
+        <div className="relative h-3 rounded-full bg-line2">
+          <div className="absolute inset-y-0 rounded-full bg-okfill" style={{ left: pos(p.low), right: `calc(100% - ${pos(p.high)})` }} />
+          <div className="absolute top-1/2 h-6 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-card" style={{ left: pos(avg ?? p.aim) }} />
+        </div>
+        <div className="relative mt-2 h-5 text-[15px] font-semibold text-mute">
+          <span className="absolute -translate-x-1/2" style={{ left: pos(p.low) }}>
+            {p.low}
+          </span>
+          <span className="absolute -translate-x-1/2" style={{ left: pos(p.high) }}>
+            {p.high}
+          </span>
+        </div>
+      </div>
+      <div className="text-[17px] leading-relaxed">{avg ? pulseVerdict(avg, p) : `Allt mellan ${p.low} och ${p.high} är bra. Den får gärna gå upp lite i backar.`}</div>
+      {!avg && (
+        <div className="text-[15px] leading-normal text-mute">
+          {p.runs ? `Anpassat efter ${p.runs === 1 ? 'ditt senaste pass' : `dina ${p.runs} pass med puls`} och hur de kändes.` : 'En första uppskattning. Den justeras efter varje pass och hur det kändes.'} Tar du medicin som påverkar pulsen, gå på känslan i stället.
+        </div>
+      )}
+    </Card>
+  );
 }

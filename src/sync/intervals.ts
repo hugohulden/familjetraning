@@ -87,9 +87,11 @@ const PREFIX = 'familjetraning:';
 const km = (n: number) => `${n}km`;
 
 /** Stegen i Intervals textformat. m betyder minuter där, meter skrivs mtr. */
-export function runText(minutes: number, rw?: RunWalk): string {
-  if (!rw) return `- Lugnt, prata hela tiden ${minutes}m Z2 HR`;
-  const line = (s: { kind: string; km: number }) => (s.kind === 'gang' ? `- Gång ${km(s.km)} Z1-Z2 HR` : `- Spring lugnt ${km(s.km)} Z2 HR`);
+type Zones = { run: string; walk: string };
+const Z2: Zones = { run: 'Z2 HR', walk: 'Z1-Z2 HR' };
+export function runText(minutes: number, rw?: RunWalk, z: Zones = Z2): string {
+  if (!rw) return `- Lugnt, prata hela tiden ${minutes}m ${z.run}`;
+  const line = (s: { kind: string; km: number }) => (s.kind === 'gang' ? `- Gång ${km(s.km)} ${z.walk}` : `- Spring lugnt ${km(s.km)} ${z.run}`);
   return rw.steps.map((b) => [...(b.reps > 1 ? [`${b.reps}x`] : []), ...b.steps.map(line)].join('\n')).join('\n\n');
 }
 export function swimText(blocks: SwimBlock[], pool: number): string {
@@ -99,10 +101,10 @@ export function swimText(blocks: SwimBlock[], pool: number): string {
 }
 
 /** Styrka och fasta pass skickas inte. */
-export function toEvent(s: Session, pool: number): PlannedEvent | null {
+export function toEvent(s: Session, pool: number, z: Zones = Z2): PlannedEvent | null {
   const base = { external_id: PREFIX + s.key, category: 'WORKOUT' as const, start_date_local: `${s.date}T00:00:00`, name: s.title, moving_time: s.minutes * 60 };
-  if (s.type === 'lop') return { ...base, type: 'Run', name: `${s.title} ${s.minutes} min`, description: `Pratfart. Inga intervaller.\n\n${runText(s.minutes)}` };
-  if (s.type === 'springga') return { ...base, type: 'Run', description: `Lugn takt. Gör det ont, gå resten.\n\n${runText(s.minutes, s.runWalk)}` };
+  if (s.type === 'lop') return { ...base, type: 'Run', name: `${s.title} ${s.minutes} min`, description: `Pratfart. Inga intervaller.\n\n${runText(s.minutes, undefined, z)}` };
+  if (s.type === 'springga') return { ...base, type: 'Run', description: `Lugn takt. Gör det ont, gå resten.\n\n${runText(s.minutes, s.runWalk, z)}` };
   if (s.type === 'sim') return { ...base, type: 'Swim', name: `${s.title} ${s.summary}`, description: swimText(s.swim!, pool) };
   return null;
 }
@@ -172,6 +174,12 @@ async function call<T>(cfg: IntervalsConfig, path: string, init: RequestInit = {
 
 export const fetchActivities = (c: IntervalsConfig, oldest: ISODate, newest: ISODate) => call<IntervalsActivity[]>(c, `/activities?oldest=${oldest}&newest=${newest}`);
 export const fetchEvents = (c: IntervalsConfig, oldest: ISODate, newest: ISODate) => call<RemoteEvent[]>(c, `/events?oldest=${oldest}&newest=${newest}&category=WORKOUT`);
+/** Löparens maxpuls och tröskelpuls enligt Intervals. */
+export async function fetchRunPulse(c: IntervalsConfig): Promise<{ max: number | null; lthr: number | null }> {
+  const all = await call<{ types?: string[]; max_hr?: number | null; lthr?: number | null }[]>(c, '/sport-settings');
+  const r = Array.isArray(all) ? all.find((x) => x.types?.includes('Run')) : undefined;
+  return { max: r?.max_hr ?? null, lthr: r?.lthr ?? null };
+}
 export async function applyDiff(c: IntervalsConfig, d: Diff): Promise<void> {
   for (const id of d.remove) await call(c, `/events/${id}`, { method: 'DELETE' });
   for (const u of d.update) await call(c, `/events/${u.id}`, { method: 'PUT', body: JSON.stringify(u.event) });

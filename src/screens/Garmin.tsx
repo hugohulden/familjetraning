@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { saveSettings } from '../db/store';
 import { useData, useNav } from '../nav';
+import { maxPulse } from '../engine/pulse';
 import { syncIntervals } from '../sync/sync';
 import { ask } from '../ui/confirm';
 import { Watch } from '../ui/icons';
@@ -59,7 +60,7 @@ const STEPS = [
   'Gå till intervals.icu i Safari och skapa ett gratis konto.',
   'Öppna Settings (kugghjulet) och tryck Connect vid Garmin. Logga in på Garmin och godkänn allt, även kalender/träningspass.',
   'I samma Garmin-ruta: bocka i "Upload planned workouts". Då skickas appens pass vidare till klockan.',
-  'Kontrollera under Settings att din maxpuls stämmer för löpning. Klockan använder zon 2 därifrån.',
+  'Kontrollera under Settings att maxpuls och tröskelpuls (LTHR) för löpning ser rimliga ut. Klockans pulsmål räknas därifrån.',
   'Längst ner i Settings, under Developer Settings: kopiera Athlete ID (börjar med i) och skapa en API-nyckel.',
   'Klistra in båda här nedanför och tryck Spara.',
 ];
@@ -126,6 +127,7 @@ export function GarminScreen() {
             <Row title="Styrka på klockan" sub="Övningar och reps på klockan, utan telefon" onClick={() => nav.push({ name: 'styrkaklocka' })} />
           </div>
         )}
+        {s.intervalsApiKey && (s.types.lop || s.types.springga) && <PulseSettings />}
         <Card className="flex flex-col gap-3">
           <Switch on={s.sendPlan} label="Skicka pass till klockan" sub="Löpning, springgå och sim två veckor framåt. Styrkan läggs in en gång, se Styrka på klockan." onChange={(v) => void saveSettings({ sendPlan: v })} />
           <div className="text-[15px] leading-normal text-mute">Intervals.icu skickar ungefär en vecka i taget vidare till Garmin, så pass längre fram dyker upp på klockan när det närmar sig.</div>
@@ -147,5 +149,30 @@ export function GarminScreen() {
         )}
       </div>
     </div>
+  );
+}
+
+function PulseSettings() {
+  const { s, today } = useData();
+  const max = maxPulse(s, Number(today.slice(0, 4)));
+  const num = (v: string, lo: number, hi: number) => {
+    const n = Number(v);
+    return n >= lo && n <= hi ? n : null;
+  };
+  return (
+    <Card className="flex flex-col gap-4">
+      <div>
+        <div className="text-lg font-bold">Puls</div>
+        <div className="text-[15px] leading-normal text-mute">{max ? `Räknar med maxpuls ${max}. Pulsmålet justeras sedan efter dina pass.` : 'Skriv födelseår eller maxpuls så får du ett pulsmål till löpningen.'}</div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Födelseår">
+          <input className={inputCls} inputMode="numeric" maxLength={4} placeholder="t.ex. 1973" defaultValue={s.birthYear ?? ''} onBlur={(e) => void saveSettings({ birthYear: num(e.target.value, 1920, 2015) })} />
+        </Field>
+        <Field label="Maxpuls (valfritt)">
+          <input className={inputCls} inputMode="numeric" maxLength={3} placeholder={s.remoteMaxHr ? String(s.remoteMaxHr) : 'om du vet'} defaultValue={s.maxHr ?? ''} onBlur={(e) => void saveSettings({ maxHr: num(e.target.value, 120, 220) })} />
+        </Field>
+      </div>
+    </Card>
   );
 }

@@ -75,7 +75,8 @@ describe('pass från klockan', () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
     expect(calls[0]).toMatch(/^GET \/activities/);
-    expect(calls[1]).toBe('GET /events?oldest=2027-01-04&newest=2027-01-24&category=WORKOUT');
+    expect(calls[1]).toBe('GET /sport-settings');
+    expect(calls[2]).toBe('GET /events?oldest=2027-01-04&newest=2027-01-24&category=WORKOUT');
     expect(calls.filter((c) => c === 'POST /events')).toHaveLength(6); // 2 veckor × (2 löp + 1 sim)
     expect((await loadSettings()).lastPlanError).toBeNull();
   });

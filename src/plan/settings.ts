@@ -28,6 +28,11 @@ export interface AppSettings {
   restSec: number;
   /** false = bara övningar och reps, inga vikter. */
   logWeights: boolean;
+  birthYear: number | null;
+  maxHr: number | null;
+  /** Maxpuls och tröskelpuls för löpning, hämtade från Intervals. */
+  remoteMaxHr: number | null;
+  remoteLthr: number | null;
   soundOn: boolean;
   theme: 'light' | 'dark' | 'auto';
   lastBackupAt: string | null;
@@ -63,6 +68,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   cableStep: 5,
   restSec: 60,
   logWeights: true,
+  birthYear: null,
+  maxHr: null,
+  remoteMaxHr: null,
+  remoteLthr: null,
   soundOn: true,
   theme: 'light',
   lastBackupAt: null,

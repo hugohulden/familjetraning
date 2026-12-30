@@ -51,7 +51,7 @@ function makeSession(x: Slot, week: number, s: PlanSettings, signals: Signals, l
         minutes,
         heavy: true,
         summary: `${minutes} min i pratfart`,
-        detail: [r.note, 'Håll dig i zon 2. Du ska kunna prata i hela meningar hela vägen. Inga intervaller.'].filter(Boolean).join(' '),
+        detail: [r.note, 'Du ska kunna prata i hela meningar hela vägen. Inga intervaller.'].filter(Boolean).join(' '),
       };
     }
     case 'springga': {

@@ -1,4 +1,5 @@
 import { hasDoneSets, isReplaced, logFor, weekFrom } from '../db/store';
+import { pulseFor } from '../engine/pulse';
 import { minutesOf, weekStreak } from '../engine/stats';
 import { PLAN_START, weekOf } from '../engine/calendar';
 import { useCachedFeed } from '../family/feed';
@@ -100,7 +101,8 @@ function Countdown({ days }: { days: number }) {
 function Hero({ x }: { x: Session }) {
   const nav = useNav();
   const start = useStart();
-  const { plan } = useData();
+  const { s, plan, today } = useData();
+  const pulse = s.intervalsApiKey && (x.type === 'lop' || x.type === 'springga') ? pulseFor(x.type, s, plan.workouts, today) : null;
   const active = plan.workouts.find((w) => w.status === 'active' && w.plannedKey === x.key);
   const facts = [`ca ${x.minutes} min`, x.type === 'lop' ? 'pratfart' : x.type === 'fast' ? x.time && `kl. ${x.time}` : x.summary, x.type !== 'fast' && x.time && `kl. ${x.time}`].filter(Boolean).join(' · ');
   return (
@@ -112,8 +114,12 @@ function Hero({ x }: { x: Session }) {
       <div className="text-[30px] font-extrabold leading-[1.1]">{x.title}</div>
       <div className="text-[17px] leading-snug opacity-90">
         {facts}
+        {pulse && <div className="font-semibold">Puls runt {pulse.aim}</div>}
         {x.detail && <div className="line-clamp-3">{x.detail}</div>}
       </div>
+      <button onClick={() => nav.push({ name: 'pass', key: x.key, week: x.week })} className="-my-2 flex min-h-11 items-center gap-1 self-start text-[17px] font-semibold underline underline-offset-4">
+        Läs om passet
+      </button>
       <button onClick={() => void start(x)} className="h-14 rounded-2xl bg-white text-[19px] font-bold text-[#1F4E8C] active:opacity-80">
         {active ? 'Fortsätt' : startLabel(x)}
       </button>

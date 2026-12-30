@@ -1,10 +1,11 @@
 import { db, uid, type Workout } from '../db/db';
 import { hasDoneSets, isReplaced, loadPlanData, loadSettings, saveSettings, weekFrom } from '../db/store';
 import { PLAN_START, weekOf } from '../engine/calendar';
+import { pulseFor, watchZones } from '../engine/pulse';
 import { swimHundreds } from '../engine/swim';
 import { addDays, mondayOf, today } from '../lib/dates';
 import type { AppSettings } from '../plan/settings';
-import { applyDiff, diffEvents, fetchActivities, fetchEvents, findManual, matchPlanned, SyncError, toEvent, toImported, type Imported } from './intervals';
+import { applyDiff, diffEvents, fetchActivities, fetchEvents, fetchRunPulse, findManual, matchPlanned, SyncError, toEvent, toImported, type Imported } from './intervals';
 
 export interface SyncResult {
   message: string;
@@ -31,6 +32,9 @@ async function doSync(force: boolean): Promise<SyncResult> {
     let n = 0;
     for (const i of acts.map(toImported).filter((x): x is Imported => !!x).sort((a, b) => a.date.localeCompare(b.date))) if (await saveImported(i)) n++;
     const message = n ? `${n} ${n === 1 ? 'nytt pass' : 'nya pass'}` : 'Inga nya pass';
+    // Pulsen är ett plus: går den inte att hämta fortsätter allt annat som vanligt.
+    const hr = await fetchRunPulse(cfg(s)).catch(() => null);
+    if (hr) await saveSettings({ remoteMaxHr: hr.max, remoteLthr: hr.lthr });
     await saveSettings({ lastSyncAt: new Date().toISOString(), lastSyncMessage: message, lastSyncError: false });
     await sendPlan();
     return { message };
@@ -103,7 +107,7 @@ async function doSend() {
     const want = [w, w + 1, w + 2]
       .flatMap((n) => weekFrom(n, s, data).sessions)
       .filter((x) => x.date >= day && x.date <= last && !doneKeys.has(x.key))
-      .map((x) => toEvent(x, s.poolLength))
+      .map((x) => toEvent(x, s.poolLength, watchZones(x.type === 'lop' || x.type === 'springga' ? pulseFor(x.type, s, data.workouts, day) : null, s.remoteLthr)))
       .filter((x): x is NonNullable<typeof x> => !!x);
     // Från måndagen: ett missat pass som flyttats framåt ska flyttas, inte dubbleras.
     const have = await fetchEvents(cfg(s), mondayOf(day), addDays(mondayOf(day), 20));
