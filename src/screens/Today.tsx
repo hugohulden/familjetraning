@@ -35,7 +35,7 @@ export function TodayScreen() {
         {active && !sessions.some((x) => x.key === active.plannedKey) && (
           <Button onClick={() => nav.push({ name: 'gym', id: active.id })}>Fortsätt {active.title}</Button>
         )}
-        <TimesCard />
+        <TimesCard place="top" />
         {toCheck && (
           <Card className="flex items-center gap-3">
             <span className="min-w-0 flex-1">
@@ -75,6 +75,7 @@ export function TodayScreen() {
 
         <WeekCard week={Math.max(1, week)} />
         <LatestFamily />
+        <TimesCard place="bottom" />
       </div>
     </>
   );

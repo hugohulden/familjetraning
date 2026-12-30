@@ -9,8 +9,8 @@ import { Clock } from '../ui/icons';
 import { toast } from '../ui/toast';
 import { Button, Card } from '../ui/ui';
 
-/** Kommer upp varje måndag och ligger kvar tills tiderna är bestämda. Sedan visas de på en rad. */
-export function TimesCard() {
+/** Frågan ligger överst från måndag tills tiderna är bestämda. Sedan visas de längst ner, där de också ändras. */
+export function TimesCard({ place }: { place: 'top' | 'bottom' }) {
   const { s, plan, today } = useData();
   const [draft, setDraft] = useState<Times>({});
   const [open, setOpen] = useState(false);
@@ -22,9 +22,10 @@ export function TimesCard() {
   if (!list.length) return null;
   const other = s.profile === 'pappa' ? 'mamma' : 'pappa';
   const missing = list.some((j) => !plan.times[j.key]);
-  const ask = open || (missing && s.timesSkipped !== week);
+  const asking = missing && s.timesSkipped !== week;
+  if (asking !== (place === 'top')) return null;
 
-  if (!ask)
+  if (!asking && !open)
     return (
       <Card className="flex items-center gap-3">
         <span className="min-w-0 flex-1">
@@ -53,7 +54,7 @@ export function TimesCard() {
           <Clock />
         </span>
         <div>
-          <div className="text-[19px] font-extrabold leading-tight">Dags att bestämma tider</div>
+          <div className="text-[19px] font-extrabold leading-tight">{missing ? 'Dags att bestämma tider' : 'Ändra tider'}</div>
           <div className="text-[15px] text-mute">Vilken tid kör du och {other} ihop?</div>
         </div>
       </div>
