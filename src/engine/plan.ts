@@ -1,12 +1,13 @@
 /** Bygger en vecka: schemat + veckans innehåll + flyttade pass. */
 import { addDays, type ISODate } from '../lib/dates';
 import { GYM, getExercise, shortName } from '../plan/exercises';
+import { SECOND_SWIM } from '../plan/profiles';
 import type { AppSettings } from '../plan/settings';
 import type { Session, Slot } from '../plan/types';
 import { isLight, isSwimWeek, mondayOfWeek } from './calendar';
 import { runWalkMinutes, runWalkText, runWeek, walkWeek, type Signals } from './running';
 import { gymItems, gymMinutes } from './strength';
-import { swimKind, swimLines, swimMinutes, swimTotal, swimWeek } from './swim';
+import { secondSwim, swimKind, swimLines, swimMinutes, swimTotal, swimWeek } from './swim';
 
 export type PlanSettings = Pick<AppSettings, 'types' | 'slots' | 'shortSwim' | 'swimStart' | 'choices' | 'customExercises'>;
 /** Flyttade pass: pass-nyckel → ny dag (0–6) i samma vecka. */
@@ -83,7 +84,7 @@ function makeSession(x: Slot, week: number, s: PlanSettings, signals: Signals, l
       };
     }
     case 'sim': {
-      const bl = swimWeek(week, s.shortSwim);
+      const bl = x.id === SECOND_SWIM ? secondSwim(week, s.shortSwim) : swimWeek(week, s.shortSwim);
       return {
         ...base,
         title: `Sim ${swimKind(bl).toLowerCase()}`,

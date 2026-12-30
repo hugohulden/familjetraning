@@ -28,6 +28,8 @@ export interface AppSettings {
   restSec: number;
   /** false = bara övningar och reps, inga vikter. */
   logWeights: boolean;
+  /** 2 = pappas måndagssim finns med. */
+  planVersion: number;
   birthYear: number | null;
   maxHr: number | null;
   /** Maxpuls och tröskelpuls för löpning, hämtade från Intervals. */
@@ -68,6 +70,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   cableStep: 5,
   restSec: 60,
   logWeights: true,
+  planVersion: 2,
   birthYear: null,
   maxHr: null,
   remoteMaxHr: null,

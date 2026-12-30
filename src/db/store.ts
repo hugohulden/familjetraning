@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { addDays, today, type ISODate } from '../lib/dates';
 import { num } from '../lib/format';
 import { getExercise } from '../plan/exercises';
+import { SECOND_SWIM } from '../plan/profiles';
 import { DEFAULT_SETTINGS, type AppSettings } from '../plan/settings';
 import type { Session, SessionType } from '../plan/types';
 import { isLight, weekOf } from '../engine/calendar';
@@ -15,7 +16,14 @@ import { db, uid, type GymEntry, type PostStats, type Workout } from './db';
 // ---------------------------------------------------------------- Inställningar
 
 export async function loadSettings(): Promise<AppSettings> {
-  return { ...DEFAULT_SETTINGS, ...((await db.kv.get('settings'))?.value as Partial<AppSettings> | undefined) };
+  const saved = (await db.kv.get('settings'))?.value as Partial<AppSettings> | undefined;
+  const s = { ...DEFAULT_SETTINGS, ...saved };
+  // Pappor som började före måndagssimmet får det en gång. Tas det bort sedan kommer det inte tillbaka.
+  if (saved?.slots && !saved.planVersion && s.profile === 'pappa' && !s.slots.some((x) => x.id === SECOND_SWIM)) {
+    const taken = s.slots.some((x) => x.type === 'sim' && x.day === 0);
+    s.slots = [{ id: SECOND_SWIM, type: 'sim', day: taken ? 4 : 0 }, ...s.slots];
+  }
+  return { ...s, planVersion: DEFAULT_SETTINGS.planVersion };
 }
 export async function saveSettings(patch: Partial<AppSettings>): Promise<void> {
   await db.transaction('rw', db.kv, async () => {

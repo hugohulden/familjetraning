@@ -106,7 +106,7 @@ describe('simning', () => {
 
 describe('veckan', () => {
   it('pappa: rätt dagar', () => {
-    expect(buildWeek(1, cfg('pappa')).sessions.map((s) => [s.day, s.title])).toEqual([[1, 'Lugn löpning'], [2, 'Styrka A'], [4, 'Sim 100-or'], [5, 'Styrka B'], [6, 'Långpass']]);
+    expect(buildWeek(1, cfg('pappa')).sessions.map((s) => [s.day, s.title])).toEqual([[0, 'Sim teknik'], [1, 'Lugn löpning'], [2, 'Styrka A'], [4, 'Sim 100-or'], [5, 'Styrka B'], [6, 'Långpass']]);
   });
   it('mamma: sim varannan fredag, yoga räknas inte', () => {
     const has = (w: number, start: string | null) => buildWeek(w, cfg('mamma', start)).sessions.some((s) => s.type === 'sim');
@@ -129,7 +129,7 @@ describe('flytta pass', () => {
   const by = (id: string) => w.sessions.find((s) => s.slotId === id)!;
   it('flyttar inom veckan', () => {
     const m = buildWeek(1, cfg('pappa'), {}, { '1:sim': 3 });
-    expect(m.sessions.find((s) => s.type === 'sim')).toMatchObject({ day: 3, baseDay: 4, date: '2027-01-07' });
+    expect(m.sessions.find((s) => s.slotId === 'sim')).toMatchObject({ day: 3, baseDay: 4, date: '2027-01-07' });
   });
   it('varnar för två tunga pass i rad eller samma dag', () => {
     expect(moveWarning(by('styrka-a'), '2027-01-08', w.sessions)).toMatch(/dagen efter/);

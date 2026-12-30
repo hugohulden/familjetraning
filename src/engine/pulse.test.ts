@@ -41,7 +41,7 @@ describe('puls', () => {
     const p = pulseFor('lop', s, [], '2027-01-05');
     expect(watchZones(p, 152)).toEqual({ run: '72-92% LTHR', walk: '50-92% LTHR' });
     expect(watchZones(p, null).run).toBe('Z2 HR');
-    const x = buildWeek(1, { ...PROFILES.pappa, swimStart: null, choices: {}, customExercises: [] }).sessions[0];
+    const x = buildWeek(1, { ...PROFILES.pappa, swimStart: null, choices: {}, customExercises: [] }).sessions.find((x) => x.slotId === 'lop-kort')!;
     expect(toEvent(x, 25, watchZones(p, 152))!.description).toContain('35m 72-92% LTHR');
   });
 });

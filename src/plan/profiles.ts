@@ -15,16 +15,20 @@ export interface Profile {
 
 export const PERSON_COLORS = ['#1F4E8C', '#B5541A', '#2E7D4F', '#C2417A', '#6B4FA0', '#0F6E78'];
 
+/** Veckans andra simpass. Får ett eget, lugnare innehåll. */
+export const SECOND_SWIM = 'sim-2';
+
 export const PROFILES: Record<ProfileId, Profile> = {
   pappa: {
     id: 'pappa',
     name: 'Pappa',
     color: '#1F4E8C',
-    blurb: 'Löpning tis och sön, styrka ons och lör, sim fre',
+    blurb: 'Löpning tis och sön, styrka ons och lör, sim mån och fre',
     types: { lop: true, springga: false, styrka: true, sim: true, fast: false },
     shortSwim: false,
     foot: false,
     slots: [
+      { id: SECOND_SWIM, type: 'sim', day: 0 },
       { id: 'lop-kort', type: 'lop', variant: 'kort', day: 1 },
       { id: 'styrka-a', type: 'styrka', variant: 'A', day: 2, with: 'mamma' },
       { id: 'sim', type: 'sim', day: 4 },
@@ -66,6 +70,6 @@ export const DEFAULT_SLOTS: Record<PlanType, Slot[]> = {
   lop: PROFILES.pappa.slots.filter((s) => s.type === 'lop'),
   springga: PROFILES.mamma.slots.filter((s) => s.type === 'springga'),
   styrka: PROFILES.pappa.slots.filter((s) => s.type === 'styrka').map(({ with: _w, ...s }) => s),
-  sim: PROFILES.pappa.slots.filter((s) => s.type === 'sim'),
+  sim: PROFILES.pappa.slots.filter((s) => s.id === 'sim'),
   fast: [{ id: 'fast-1', type: 'fast', day: 3, title: 'Cross Challenge', minutes: 45, counts: true }],
 };

@@ -5,7 +5,7 @@ import { saveSettings } from '../db/store';
 import { SWIM_STARTS } from '../engine/calendar';
 import { DAY_NAMES, DAY_SHORT, formatShort, today } from '../lib/dates';
 import { useData, useNav } from '../nav';
-import { DEFAULT_SLOTS, TYPE_NAMES } from '../plan/profiles';
+import { DEFAULT_SLOTS, SECOND_SWIM, TYPE_NAMES } from '../plan/profiles';
 import type { AppSettings } from '../plan/settings';
 import type { PlanType, Slot } from '../plan/types';
 import { ask } from '../ui/confirm';
@@ -74,7 +74,7 @@ export function TypesScreen() {
   const { s } = useData();
   const nav = useNav();
   const setSlot = (id: string, p: Partial<Slot>) => void saveSettings({ slots: s.slots.map((x) => (x.id === id ? { ...x, ...p } : x)) });
-  const swim = s.slots.find((x) => x.type === 'sim');
+  const swims = s.slots.filter((x) => x.type === 'sim');
   return (
     <div className="pb-10">
       <SubHeader title="Mina pass" onBack={nav.pop} />
@@ -95,11 +95,19 @@ export function TypesScreen() {
             <Switch on={s.logWeights} label="Logga vikter" sub="Av: bara övningar och reps" onChange={(v) => void saveSettings({ logWeights: v })} />
           </Card>
         )}
-        {s.types.sim && swim && (
+        {s.types.sim && swims.length > 0 && (
           <Card className="flex flex-col gap-3">
             <div className="text-[17px] font-bold">Sim</div>
-            <Switch on={!!swim.everyOther} label="Varannan vecka" onChange={(v) => setSlot(swim.id, { everyOther: v })} />
-            {swim.everyOther && <SwimStartPicker />}
+            <Switch
+              on={swims.length > 1}
+              label="Två pass i veckan"
+              sub="Dagarna väljer du under Mina träningsdagar"
+              onChange={(v) => void saveSettings({ slots: v ? [{ id: SECOND_SWIM, type: 'sim', day: 0 }, ...s.slots] : s.slots.filter((x) => x.id !== SECOND_SWIM) })}
+            />
+            {swims.map((x) => (
+              <Switch key={x.id} on={!!x.everyOther} label={swims.length > 1 ? `${DAY_NAMES[x.day]} bara varannan vecka` : 'Varannan vecka'} onChange={(v) => setSlot(x.id, { everyOther: v })} />
+            ))}
+            {swims.some((x) => x.everyOther) && <SwimStartPicker />}
             <Switch on={s.shortSwim} label="Kortare pass" sub="Halva sträckorna och mer vila" onChange={(v) => void saveSettings({ shortSwim: v })} />
           </Card>
         )}

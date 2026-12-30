@@ -38,6 +38,20 @@ export function swimWeek(week: number, short: boolean): SwimBlock[] {
   return short ? shorten(blocks) : blocks;
 }
 
+/** Veckans andra pass: kortare och lugnare, och aldrig samma sort som veckans första. */
+export function secondSwim(week: number, short: boolean): SwimBlock[] {
+  const n = week <= 8 || isLight(week) ? 4 : 8;
+  const kinds = [
+    [easy(200), b(4, 50, 15, 'teknik'), b(n + 2, 100, 20), easy(100)],
+    [easy(200), b(4, 100, 20, 'dolme'), b(n, 100, 20), easy(100)],
+    [easy(200), straight(400), b(n, 100, 20), easy(100)],
+  ];
+  const first = swimKind(swimWeek(week, false));
+  const i = (Math.max(1, week) - 1) % kinds.length;
+  const blocks = swimKind(kinds[i]) === first ? kinds[(i + 1) % kinds.length] : kinds[i];
+  return short ? shorten(blocks) : blocks;
+}
+
 /** Kortare spår: halva sträckorna, 10 s mer vila. Samma passtyp. */
 export function shorten(blocks: SwimBlock[]): SwimBlock[] {
   return blocks.map((x) => ({ ...x, m: x.m / 2, rest: x.rest ? x.rest + 10 : undefined }));

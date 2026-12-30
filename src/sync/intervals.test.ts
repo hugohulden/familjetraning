@@ -29,7 +29,7 @@ describe('textformatet till Intervals', () => {
 });
 
 describe('stämma av kalendern', () => {
-  const e = toEvent(buildWeek(1, cfg('pappa')).sessions[0], 25)!;
+  const e = toEvent(buildWeek(1, cfg('pappa')).sessions.find((x) => x.slotId === 'lop-kort')!, 25)!;
   const remote = (p: Partial<RemoteEvent> = {}): RemoteEvent => ({ id: 1, external_id: e.external_id, start_date_local: e.start_date_local, name: e.name, description: e.description, ...p });
   it('skapar, låter bli, flyttar och tar bort', () => {
     expect(diffEvents([e], [], '2027-01-04', new Set()).create).toEqual([e]);
@@ -77,7 +77,7 @@ describe('pass från klockan', () => {
     expect(calls[0]).toMatch(/^GET \/activities/);
     expect(calls[1]).toBe('GET /sport-settings');
     expect(calls[2]).toBe('GET /events?oldest=2027-01-04&newest=2027-01-24&category=WORKOUT');
-    expect(calls.filter((c) => c === 'POST /events')).toHaveLength(6); // 2 veckor × (2 löp + 1 sim)
+    expect(calls.filter((c) => c === 'POST /events')).toHaveLength(8); // 2 veckor × (2 löp + 2 sim)
     expect((await loadSettings()).lastPlanError).toBeNull();
   });
 });
