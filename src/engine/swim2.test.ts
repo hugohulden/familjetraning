@@ -30,3 +30,14 @@ it('den som redan börjat får måndagen en gång, och kan ta bort den', async (
   await db.kv.put({ key: 'settings', value: { profile: 'mamma', onboarded: true, slots: PROFILES.mamma.slots } });
   expect((await loadSettings()).slots).toEqual(PROFILES.mamma.slots);
 });
+it('simningen ökar lugnt: högst 200 m över det längsta hittills de första veckorna, sedan 100', () => {
+  for (const f of [swimWeek, secondSwim]) {
+    let top = swimTotal(f(1, false));
+    for (let w = 2; w <= 40; w++) {
+      const m = swimTotal(f(w, false));
+      expect(m - top, `v${w}`).toBeLessThanOrEqual(w === 2 ? 200 : 100);
+      top = Math.max(top, m);
+    }
+    expect(top).toBeLessThanOrEqual(2000);
+  }
+});

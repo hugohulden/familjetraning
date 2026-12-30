@@ -6,18 +6,31 @@ const easy = (m: number) => b(1, m, undefined, 'lugnt');
 const straight = (m: number) => b(1, m, undefined, 'i ett svep');
 const pyramid = () => [100, 200, 300, 200, 100].map((m) => b(1, m, 20, 'pyramid'));
 
+/** Upp ungefär 100 m i taget, med platåer. Var fjärde vecka är lättare. */
 const WEEKS: SwimBlock[][] = [
-  [easy(200), b(8, 100, 20), easy(100)],
-  [easy(200), b(6, 100, 20), b(2, 200, 30), easy(100)],
-  [easy(200), straight(400), b(8, 100, 20), easy(100)],
-  [easy(200), b(4, 50, 15, 'teknik'), b(6, 100, 20), easy(100)],
-  [easy(300), b(10, 100, 15), b(2, 200, 30), easy(100)],
-  [easy(200), ...pyramid(), b(4, 100, 20, 'dolme'), easy(100)],
-  [easy(300), straight(600), b(8, 100, 15), easy(100)],
-  [easy(200), b(4, 100, 20), b(2, 200, 30), easy(100)],
-  [easy(300), straight(800), b(8, 100, 15), easy(100)],
+  [easy(200), b(8, 100, 20), easy(100)], // 1100
+  [easy(200), b(6, 100, 20), b(2, 200, 30), easy(100)], // 1300
+  [easy(200), straight(400), b(6, 100, 20), easy(100)], // 1300
+  [easy(200), b(4, 50, 15, 'teknik'), b(6, 100, 20), easy(100)], // lätt 1100
+  [easy(200), b(7, 100, 20), b(2, 200, 30), easy(100)], // 1400
+  [easy(200), ...pyramid(), b(3, 100, 20, 'dolme'), easy(100)], // 1500
+  [easy(200), straight(500), b(7, 100, 20), easy(100)], // 1500
+  [easy(200), b(4, 100, 20), b(2, 200, 30), easy(100)], // lätt 1100
+  [easy(200), straight(600), b(7, 100, 20), easy(100)], // 1600
+  [easy(200), b(5, 200, 30), b(3, 100, 20), easy(100)], // 1600
+  [easy(200), ...pyramid(), b(5, 100, 20), easy(100)], // 1700
+  [easy(200), b(4, 50, 15, 'teknik'), b(6, 100, 20), easy(100)], // lätt 1100
+  [easy(200), b(14, 100, 20), easy(100)], // 1700
+  [easy(300), straight(700), b(7, 100, 20), easy(100)], // 1800
+  [easy(300), b(6, 100, 20, 'dolme'), b(8, 100, 20), easy(100)], // 1800
+  [easy(200), b(4, 50, 15, 'teknik'), b(6, 100, 20), easy(100)], // lätt 1100
+  [easy(300), b(7, 200, 30), easy(100)], // 1800
+  [easy(300), ...pyramid(), b(6, 100, 20), easy(100)], // 1900
+  [easy(300), b(15, 100, 15), easy(100)], // 1900
+  [easy(200), b(4, 50, 15, 'teknik'), b(6, 100, 20), easy(100)], // lätt 1100
+  [easy(300), straight(800), b(7, 100, 15), easy(100)], // 1900
 ];
-/** Efter vecka 9 roteras passtyperna, 1 800–2 000 m. */
+/** Efter vecka 21 roteras passtyperna, 1 800–2 000 m. */
 const ROTATION: SwimBlock[][] = [
   [easy(300), b(7, 200, 30), easy(100)],
   [easy(300), ...pyramid(), b(6, 100, 20), easy(100)],
@@ -40,7 +53,8 @@ export function swimWeek(week: number, short: boolean): SwimBlock[] {
 
 /** Veckans andra pass: kortare och lugnare, och aldrig samma sort som veckans första. */
 export function secondSwim(week: number, short: boolean): SwimBlock[] {
-  const n = week <= 8 || isLight(week) ? 4 : 8;
+  // 100 m mer per fyraveckorsblock från vecka 9, som mest 1 500 m.
+  const n = isLight(week) ? 4 : Math.min(8, Math.max(4, Math.floor((week - 1) / 4) + 3));
   const kinds = [
     [easy(200), b(4, 50, 15, 'teknik'), b(n + 2, 100, 20), easy(100)],
     [easy(200), b(4, 100, 20, 'dolme'), b(n, 100, 20), easy(100)],

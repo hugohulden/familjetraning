@@ -84,10 +84,10 @@ describe('springgå', () => {
 
 describe('simning', () => {
   it('ger rätt längd vecka 1–9', () => {
-    expect(Array.from({ length: 9 }, (_, i) => swimTotal(swimWeek(i + 1, false)))).toEqual([1100, 1300, 1500, 1100, 1800, 1600, 1800, 1100, 2000]);
+    expect(Array.from({ length: 9 }, (_, i) => swimTotal(swimWeek(i + 1, false)))).toEqual([1100, 1300, 1300, 1100, 1400, 1500, 1500, 1100, 1600]);
   });
   it('roterar sedan inom 1 800–2 000 m utan samma typ två gånger i rad', () => {
-    for (let w = 9; w <= 60; w++) {
+    for (let w = 14; w <= 60; w++) {
       if (w % 4) {
         expect(swimTotal(swimWeek(w, false))).toBeGreaterThanOrEqual(1800);
         expect(swimTotal(swimWeek(w, false))).toBeLessThanOrEqual(2000);
