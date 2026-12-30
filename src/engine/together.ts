@@ -3,9 +3,9 @@ import type { ProfileId } from '../plan/profiles';
 import type { Session } from '../plan/types';
 import { isSwimWeek } from './calendar';
 
-/** Pass-plats → gemensamt namn, lika i bådas appar. Pappas löpning och mammas springgå är samma tillfälle. */
-const JOINT: Record<string, string> = { 'lop-kort': 'lop', springga: 'lop', 'styrka-a': 'styrka-a', 'styrka-b': 'styrka-b', sim: 'sim' };
-const DEFAULT_TIME: Record<string, string> = { lop: '16:30', 'styrka-a': '17:30', 'styrka-b': '10:00', sim: '14:00' };
+/** Pass-plats → gemensamt namn, lika i bådas appar. Löpningen kör de var för sig. */
+const JOINT: Record<string, string> = { 'styrka-a': 'styrka-a', 'styrka-b': 'styrka-b', sim: 'sim' };
+const DEFAULT_TIME: Record<string, string> = { 'styrka-a': '17:30', 'styrka-b': '10:00', sim: '14:00' };
 
 /** "3:styrka-a" → "17:30" */
 export type Times = Record<string, string>;
@@ -26,7 +26,7 @@ export function jointSessions(sessions: Session[], profile: ProfileId, simStart:
     if (!key) return [];
     const guess = x.slotId === 'sim' && profile === 'pappa';
     if (guess && simStart && !isSwimWeek(x.week, simStart)) return [];
-    return [{ key, x, label: x.type === 'styrka' ? x.title : x.type === 'sim' ? 'Sim' : 'Löpning', maybe: guess && !simStart }];
+    return [{ key, x, label: x.type === 'styrka' ? x.title : 'Sim', maybe: guess && !simStart }];
   });
 }
 

@@ -10,7 +10,7 @@ const keys = (p: 'pappa' | 'mamma', w: number, start: string | null = START) => 
 
 describe('gemensamma tider', () => {
   it('pappa och mamma får frågan om samma pass, sim bara varannan fredag', () => {
-    expect(keys('pappa', 1)).toEqual(['1:lop', '1:styrka-a', '1:sim', '1:styrka-b']);
+    expect(keys('pappa', 1)).toEqual(['1:styrka-a', '1:sim', '1:styrka-b']);
     for (let w = 1; w <= 12; w++) expect(keys('pappa', w)).toEqual(keys('mamma', w));
     expect(keys('mamma', 2)).not.toContain('2:sim');
   });
@@ -18,12 +18,12 @@ describe('gemensamma tider', () => {
     expect(jointSessions(week('pappa', 2), 'pappa', null).find((j) => j.key === '2:sim')?.maybe).toBe(true);
   });
   it('föreslår förra veckans tid och varnar när den krockar med yogan', () => {
-    const s = week('mamma', 3);
-    const lop = jointSessions(s, 'mamma', START)[0];
-    expect(suggestTime(lop, {})).toBe('16:30');
-    expect(suggestTime(lop, { '1:lop': '16:00', '2:lop': '17:45' })).toBe('17:45');
-    expect(clash(lop, '17:45', s)?.title).toBe('Yoga');
-    expect(clash(lop, '19:00', s)).toBeNull();
-    expect(applyTimes(s, { '3:lop': '17:00' }).find((x) => x.slotId === 'springga')?.time).toBe('17:00');
+    const s = buildWeek(3, { ...DEFAULT_SETTINGS, types: PROFILES.mamma.types, slots: PROFILES.mamma.slots, swimStart: START }, {}, { '3:styrka-a': 1 }).sessions;
+    const gym = jointSessions(s, 'mamma', START)[0];
+    expect(suggestTime(gym, {})).toBe('17:30');
+    expect(suggestTime(gym, { '1:styrka-a': '16:00', '2:styrka-a': '17:45' })).toBe('17:45');
+    expect(clash(gym, '17:45', s)?.title).toBe('Yoga');
+    expect(clash(gym, '19:00', s)).toBeNull();
+    expect(applyTimes(s, { '3:styrka-a': '17:00' }).find((x) => x.slotId === 'styrka-a')?.time).toBe('17:00');
   });
 });

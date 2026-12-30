@@ -23,30 +23,30 @@ beforeEach(async () => {
 
 describe('delade tider', () => {
   it('delas och meddelar den andra', async () => {
-    expect(await saveTimes({ '1:lop': '17:00' }, 1)).toBe(true);
-    expect(srv.rows.get('tid:1:lop')).toBe('17:00');
+    expect(await saveTimes({ '1:styrka-b': '17:00' }, 1)).toBe(true);
+    expect(srv.rows.get('tid:1:styrka-b')).toBe('17:00');
     expect(srv.rows.get('roll:pappa')).toBe('p');
     await vi.waitFor(() => expect(srv.calls).toEqual([{ body: { type: 'times', id: '1' } }]));
   });
   it('utan nät sparas tiden här, skickas senare och skrivs inte över', async () => {
-    srv.rows.set('tid:1:lop', '16:00');
+    srv.rows.set('tid:1:styrka-b', '16:00');
     srv.down = true;
-    expect(await saveTimes({ '1:lop': '18:15' }, 1)).toBe(false);
-    expect((await loadShared()).times['1:lop']).toBe('18:15');
+    expect(await saveTimes({ '1:styrka-b': '18:15' }, 1)).toBe(false);
+    expect((await loadShared()).times['1:styrka-b']).toBe('18:15');
     srv.down = false;
     expect(await syncTimes()).toBe(true);
-    expect(srv.rows.get('tid:1:lop')).toBe('18:15');
+    expect(srv.rows.get('tid:1:styrka-b')).toBe('18:15');
     expect((await loadShared()).dirty).toEqual([]);
   });
   it('hämtar den andras tider och hoppar över trasiga värden', async () => {
-    srv.rows.set('tid:2:styrka-a', '18:00').set('tid:2:lop', 'hej').set('simstart', '2027-01-08');
+    srv.rows.set('tid:2:styrka-a', '18:00').set('tid:2:sim', 'hej').set('simstart', '2027-01-08');
     await syncTimes();
     expect(await loadShared()).toEqual({ times: { '2:styrka-a': '18:00' }, dirty: [], simStart: '2027-01-08' });
   });
   it('utan familj stannar tiderna i telefonen', async () => {
     await saveSettings({ member: null });
-    expect(await saveTimes({ '1:lop': '17:00' }, 1)).toBe(false);
-    expect((await loadShared()).times['1:lop']).toBe('17:00');
+    expect(await saveTimes({ '1:styrka-b': '17:00' }, 1)).toBe(false);
+    expect((await loadShared()).times['1:styrka-b']).toBe('17:00');
     expect(srv.rows.size).toBe(0);
   });
 });

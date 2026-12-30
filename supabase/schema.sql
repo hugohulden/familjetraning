@@ -152,7 +152,7 @@ create policy push_delete on public.push_subs for delete to authenticated using 
 
 create table if not exists public.shared (
   family_id uuid not null references public.families (id) on delete cascade,
-  key text not null check (key ~ '^(tid:[0-9]{1,4}:(lop|styrka-a|styrka-b|sim)|roll:(pappa|mamma)|simstart)$'),
+  key text not null check (key ~ '^(tid:[0-9]{1,4}:(styrka-a|styrka-b|sim)|roll:(pappa|mamma)|simstart)$'),
   value text not null check (length(value) between 1 and 40),
   set_by uuid references public.members (user_id) on update cascade on delete set null,
   primary key (family_id, key)
