@@ -20,7 +20,7 @@ describe('textformatet till Intervals', () => {
     expect(ev('mamma', 'springga')!.description).toBe('Lugn takt. Gör det ont, gå resten.\n\n- Gång 1km Z1-Z2 HR\n\n4x\n- Spring lugnt 1km Z2 HR\n- Gång 0.5km Z1-Z2 HR');
   });
   it('sim har steg i meter (mtr) och fast vila', () => {
-    expect(ev('pappa', 'sim')!.description).toBe('Pool length: 25m\n\n- Lugnt 200mtr\n\n8x\n- Simma 100mtr\n- Vila 20s intensity=rest\n\n- Lugnt 100mtr');
+    expect(ev('pappa', 'sim')!.description).toBe('Pool length: 25m\n\n- Lugnt 200mtr\n\n8x\n- Simma 100mtr\n- Vila 30s intensity=rest\n\n- Lugnt 100mtr');
   });
   it('styrka och fasta pass skickas inte', () => {
     expect(ev('pappa', 'styrka-a')).toBeNull();

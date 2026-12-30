@@ -98,7 +98,7 @@ describe('simning', () => {
   it('mammas spår är samma typ men kortare med mer vila', () => {
     const p = swimWeek(1, false);
     const m = swimWeek(1, true);
-    expect(m[1]).toMatchObject({ reps: 8, m: 50, rest: 30 });
+    expect(m[1]).toMatchObject({ reps: 8, m: 50, rest: 40 });
     expect(swimTotal(m)).toBe(swimTotal(p) / 2);
     expect(swimHundreds(p)).toBe(8);
   });
