@@ -105,3 +105,17 @@ describe('supabase/schema.sql', () => {
     expect((await pg.query('select * from storage.objects')).rows).toHaveLength(0);
   });
 });
+
+describe('gemensamma tider', () => {
+  const put = (u: number, f: string, k: string, v: string) => as(u, `insert into shared (family_id, key, value, set_by) values ('${f}', '${k}', '${v}', '${U(u)}') on conflict (family_id, key) do update set family_id = excluded.family_id, key = excluded.key, value = excluded.value, set_by = excluded.set_by`);
+  it('båda kan välja och ändra, främlingar ser och når inget', async () => {
+    await pg.exec(readFileSync('supabase/tider.sql', 'utf8'));
+    await put(4, fam, 'tid:1:styrka-a', '17:30');
+    await put(2, fam, 'tid:1:styrka-a', '18:00');
+    expect(await as(4, 'select key, value from shared')).toEqual([{ key: 'tid:1:styrka-a', value: '18:00' }]);
+    expect(await as(3, 'select * from shared')).toHaveLength(0);
+    await expect(put(3, fam, 'tid:1:sim', '14:00')).rejects.toThrow(/row-level security/);
+    await expect(put(2, fam, 'hej', 'x')).rejects.toThrow(/check constraint/);
+    await expect(as(2, 'select * from reminders')).rejects.toThrow(/permission denied/);
+  });
+});

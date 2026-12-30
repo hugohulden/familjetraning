@@ -41,6 +41,10 @@ Du kan också skriva in dem i en enskild telefon under **Mer → Familj → Ansl
 
 Gå sedan med på varje telefon: **Mer → Familj**, skriv familjekoden och tryck **Gå med i familjen**.
 
+## Gemensamma tider
+
+Har du kört `schema.sql` före den 31 december 2026? Kör då även [`supabase/tider.sql`](../supabase/tider.sql) en gång på samma sätt som i steg 1. Då syns tiderna som pappa eller mamma väljer på bådas telefoner.
+
 ## 4. Notiser (kan göras senare)
 
 1. Öppna `nycklar.html` på appens adress, alltså `https://<användare>.github.io/familjetraning/nycklar.html`, och tryck **Skapa nycklar**. De skapas i din webbläsare och skickas ingenstans. Låt sidan vara öppen.
@@ -54,6 +58,8 @@ Gå sedan med på varje telefon: **Mer → Familj**, skriv familjekoden och tryc
 
 3. **Edge Functions → Deploy a new function → Via Editor**. Döp den till exakt `notify`. Ersätt exempelkoden med hela [`supabase/functions/notify/index.ts`](../supabase/functions/notify/index.ts) och tryck **Deploy function**.
 4. På varje telefon: öppna appen **från hemskärmen**, gå till **Mer → Familj** och slå på **Notiser**. Kräver iOS 16.4 eller senare.
+
+5. Påminnelsen på måndag morgon: **Integrations → Cron → Create job**. Namn `mandag`, schema `0 6 * * 1`, typ **Supabase Edge Function**, funktion `notify`, metod POST. Lägg till auth-headern om du får frågan (Add auth header with service key) och skriv `{"type":"monday"}` som body. Den kommer klockan 7 på vintern och 8 på sommaren, bara till pappa och mamma.
 
 Byt inte nycklarna senare. Då måste alla stänga av och slå på notiserna igen.
 

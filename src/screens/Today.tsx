@@ -11,6 +11,7 @@ import { Check, Right } from '../ui/icons';
 import { Avatar, Button, Card, Title } from '../ui/ui';
 import { when } from './Family';
 import { SwimStartPicker } from './Settings';
+import { TimesCard } from './Times';
 import { startLabel, useStart } from './actions';
 
 export function TodayScreen() {
@@ -34,6 +35,7 @@ export function TodayScreen() {
         {active && !sessions.some((x) => x.key === active.plannedKey) && (
           <Button onClick={() => nav.push({ name: 'gym', id: active.id })}>Fortsätt {active.title}</Button>
         )}
+        <TimesCard />
         {toCheck && (
           <Card className="flex items-center gap-3">
             <span className="min-w-0 flex-1">

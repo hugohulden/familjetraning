@@ -10,6 +10,7 @@ import { buildWeek, type Moves, type Week } from '../engine/plan';
 import { signalsFrom, strengthPain } from '../engine/signals';
 import type { Signals } from '../engine/running';
 import { findSlot, gymItems, gymMinutes, isRecord, repsFor, setsFor, suggest, type Feel, type GymHistory } from '../engine/strength';
+import { applyTimes, type Times } from '../engine/together';
 import { swimHundreds, swimTotal } from '../engine/swim';
 import { db, uid, type GymEntry, type PostStats, type Workout } from './db';
 
@@ -38,14 +39,21 @@ export interface PlanData {
   signals: Signals;
   moves: Moves;
   workouts: Workout[];
+  /** Tider som pappa och mamma bestämt ihop. */
+  times: Times;
+  simStart: string | null;
 }
 export async function loadPlanData(): Promise<PlanData> {
-  const [workouts, moves] = await Promise.all([db.workouts.toArray(), db.moves.toArray()]);
-  return { workouts, signals: signalsFrom(workouts), moves: Object.fromEntries(moves.map((m) => [m.key, m.day])) };
+  const [workouts, moves, shared] = await Promise.all([db.workouts.toArray(), db.moves.toArray(), db.kv.get('delat')]);
+  const { times = {}, simStart = null } = (shared?.value ?? {}) as { times?: Times; simStart?: string | null };
+  return { workouts, signals: signalsFrom(workouts), moves: Object.fromEntries(moves.map((m) => [m.key, m.day])), times, simStart };
 }
 export const usePlanData = () => useLiveQuery(loadPlanData, []);
 
-export const weekFrom = (week: number, s: AppSettings, d: PlanData): Week => buildWeek(week, s, d.signals, d.moves);
+export const weekFrom = (week: number, s: AppSettings, d: PlanData): Week => {
+  const w = buildWeek(week, s, d.signals, d.moves);
+  return { ...w, sessions: applyTimes(w.sessions, d.times) };
+};
 export const logFor = (key: string, d: PlanData): Workout | undefined => d.workouts.find((w) => w.plannedKey === key && w.status === 'done');
 
 export async function moveSession(s: Session, day: number): Promise<void> {

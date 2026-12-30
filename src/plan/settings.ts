@@ -30,6 +30,8 @@ export interface AppSettings {
   logWeights: boolean;
   /** 2 = pappas måndagssim finns med. */
   planVersion: number;
+  /** Veckan då frågan om gemensamma tider hoppades över. */
+  timesSkipped: number | null;
   birthYear: number | null;
   maxHr: number | null;
   /** Maxpuls och tröskelpuls för löpning, hämtade från Intervals. */
@@ -71,6 +73,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   restSec: 60,
   logWeights: true,
   planVersion: 2,
+  timesSkipped: null,
   birthYear: null,
   maxHr: null,
   remoteMaxHr: null,

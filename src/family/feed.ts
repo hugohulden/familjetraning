@@ -151,7 +151,7 @@ async function doFlush() {
   }
 }
 
-function notify(body: Record<string, string>) {
+export function notify(body: Record<string, string>) {
   void client()
     .then((sb) => sb.functions.invoke('notify', { body }))
     .catch(() => {});

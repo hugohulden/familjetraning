@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { isReplaced, usePlanData, useSettings } from './db/store';
 import { pulseFor } from './engine/pulse';
 import { fetchFeed, flushOutbox } from './family/feed';
+import { syncTimes } from './family/times';
 import { DataCtx, NavCtx, type Nav, type Overlay, type Screen, type Tab } from './nav';
 import { CheckSheet } from './screens/Check';
 import { ExtraSheet, SurfSheet } from './screens/Extra';
@@ -58,7 +59,7 @@ export default function App() {
   );
 
   useEffect(() => {
-    const msg = (e: MessageEvent) => e.data?.open === 'familj' && nav.setTab('familj');
+    const msg = (e: MessageEvent) => (e.data?.open === 'familj' || e.data?.open === 'idag') && nav.setTab(e.data.open);
     navigator.serviceWorker?.addEventListener('message', msg);
     return () => navigator.serviceWorker?.removeEventListener('message', msg);
   }, [nav]);
@@ -68,6 +69,7 @@ export default function App() {
     const go = () => {
       if (document.visibilityState !== 'visible') return;
       void syncIntervals();
+      void syncTimes().catch(() => {});
       // Flödet hämtas även här, så att Idag visar det senaste från familjen.
       void flushOutbox()
         .then(() => fetchFeed())
