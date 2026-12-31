@@ -39,9 +39,9 @@ describe('delade tider', () => {
     expect((await loadShared()).dirty).toEqual([]);
   });
   it('hämtar den andras tider och hoppar över trasiga värden', async () => {
-    srv.rows.set('tid:2:styrka-a', '18:00').set('tid:2:sim', 'hej').set('simstart', '2027-01-08');
+    srv.rows.set('tid:2:styrka-a', '18:00').set('tid:2:sim', 'hej').set('simstart', '2027-01-08').set('roll:mamma', 'm');
     await syncTimes();
-    expect(await loadShared()).toEqual({ times: { '2:styrka-a': '18:00' }, dirty: [], simStart: '2027-01-08' });
+    expect(await loadShared()).toEqual({ times: { '2:styrka-a': '18:00' }, dirty: [], simStart: '2027-01-08', roles: { pappa: 'p', mamma: 'm' } });
   });
   it('utan familj stannar tiderna i telefonen', async () => {
     await saveSettings({ member: null });

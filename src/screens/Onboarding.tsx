@@ -21,7 +21,6 @@ export function Onboarding() {
   const p = PROFILES[id];
   const pick = (x: ProfileId) => {
     setId(x);
-    setName(PROFILES[x].name);
     setColor(PROFILES[x].color);
     setCfg({ types: PROFILES[x].types, slots: PROFILES[x].slots });
     setStep(1);
@@ -69,8 +68,8 @@ export function Onboarding() {
           <Title>Namn och färg</Title>
           <div className="flex flex-col gap-3 px-4">
             <Card className="flex flex-col gap-4">
-              <Field label="Så här syns du för familjen">
-                <input className={inputCls} maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
+              <Field label="Vad heter du?" hint="Så här syns du för familjen.">
+                <input className={inputCls} placeholder="Ditt namn" autoComplete="given-name" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
               <ColorPicker value={color} onChange={setColor} />
             </Card>

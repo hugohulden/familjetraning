@@ -11,6 +11,8 @@ import { Check, Right } from '../ui/icons';
 import { Avatar, Button, Card, Title } from '../ui/ui';
 import { when } from './Family';
 import { SwimStartPicker } from './Settings';
+import { useNameOf } from '../family/times';
+import type { ProfileId } from '../plan/profiles';
 import { TimesCard } from './Times';
 import { startLabel, useStart } from './actions';
 
@@ -112,7 +114,7 @@ function Hero({ x }: { x: Session }) {
     <div className="flex flex-col gap-3.5 rounded-[22px] bg-fill p-5 text-white">
       <div className="flex min-h-7 items-center justify-between gap-2">
         <span className="text-sm font-semibold uppercase tracking-[0.8px] opacity-85">Dagens pass</span>
-        {(x.with || x.light) && <span className="rounded-full bg-white/16 px-2.5 py-1 text-sm font-semibold">{x.with ? `Med ${x.with}` : 'Lätt vecka'}</span>}
+        {(x.with || x.light) && <span className="rounded-full bg-white/16 px-2.5 py-1 text-sm font-semibold">{x.with ? <With role={x.with} /> : 'Lätt vecka'}</span>}
       </div>
       <div className="text-[30px] font-extrabold leading-[1.1]">{x.title}</div>
       <div className="text-[17px] leading-snug opacity-90">
@@ -255,3 +257,5 @@ function LatestFamily() {
     </button>
   );
 }
+
+const With = ({ role }: { role: string }) => <>Med {useNameOf(role as ProfileId)}</>;

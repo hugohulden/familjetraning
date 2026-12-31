@@ -1,9 +1,11 @@
 /** Gemensamma tider: sparas i telefonen direkt och delas med den andra via Supabase när det går. */
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { loadSettings } from '../db/store';
+import type { ProfileId } from '../plan/profiles';
 import { validTime, type Times } from '../engine/together';
 import { client } from './client';
-import { notify } from './feed';
+import { notify, useCachedFeed } from './feed';
 
 export interface Shared {
   times: Times;
@@ -11,8 +13,10 @@ export interface Shared {
   dirty: string[];
   /** Mammas första simfredag. */
   simStart: string | null;
+  /** Vem i familjen som har pappas och mammas app. */
+  roles: Partial<Record<ProfileId, string>>;
 }
-const EMPTY: Shared = { times: {}, dirty: [], simStart: null };
+const EMPTY: Shared = { times: {}, dirty: [], simStart: null, roles: {} };
 export const loadShared = async (): Promise<Shared> => ({ ...EMPTY, ...((await db.kv.get('delat'))?.value as Partial<Shared> | undefined) });
 
 const change = (f: (s: Shared) => Shared) =>
@@ -74,13 +78,21 @@ async function doSync(): Promise<boolean> {
   const own: Row[] = [{ key: `roll:${s.profile}`, value: userId }];
   if (s.profile === 'mamma' && s.swimStart) own.push({ key: 'simstart', value: s.swimStart });
   await upsert(own.filter((r) => rows.get(r.key) !== r.value));
+  const roles: Shared['roles'] = { pappa: rows.get('roll:pappa'), mamma: rows.get('roll:mamma'), [s.profile]: userId };
 
   await change((cur) => {
     // Ändrat i telefonen medan svaret var på väg: behåll det och skicka nästa gång.
     const dirty = cur.dirty.filter((k) => !sent.includes(k) || cur.times[k] !== mine.times[k]);
     const times = { ...cur.times };
     for (const [k, v] of rows) if (k.startsWith('tid:') && validTime(v) && !dirty.includes(k.slice(4))) times[k.slice(4)] = v;
-    return { times, dirty, simStart: rows.get('simstart') ?? cur.simStart };
+    return { times, dirty, simStart: rows.get('simstart') ?? cur.simStart, roles };
   });
   return true;
+}
+
+/** Namnet som pappa eller mamma själv har skrivit in. "pappa" eller "mamma" tills hen är med i familjen. */
+export function useNameOf(role: ProfileId): string {
+  const id = useLiveQuery(loadShared, [])?.roles[role];
+  const name = useCachedFeed()?.members.find((m) => m.user_id === id)?.name;
+  return !name || name.toLowerCase() === role ? role : name;
 }

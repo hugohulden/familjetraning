@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { logFor, saveSettings, weekFrom } from '../db/store';
 import { weekOf } from '../engine/calendar';
 import { clash, jointSessions, suggestTime, validTime, type Times } from '../engine/together';
-import { saveTimes } from '../family/times';
+import { saveTimes, useNameOf } from '../family/times';
 import { DAY_NAMES, formatShort } from '../lib/dates';
 import { useData } from '../nav';
 import { Clock } from '../ui/icons';
@@ -15,12 +15,12 @@ export function TimesCard({ place }: { place: 'top' | 'bottom' }) {
   const [draft, setDraft] = useState<Times>({});
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const other = useNameOf(s.profile === 'pappa' ? 'mamma' : 'pappa');
   const week = weekOf(today);
   if (week < 1) return null;
   const sessions = weekFrom(week, s, plan).sessions;
   const list = jointSessions(sessions, s.profile, plan.simStart).filter((j) => j.x.date >= today && !logFor(j.x.key, plan));
   if (!list.length) return null;
-  const other = s.profile === 'pappa' ? 'mamma' : 'pappa';
   const missing = list.some((j) => !plan.times[j.key]);
   const asking = missing && s.timesSkipped !== week;
   if (asking !== (place === 'top')) return null;
@@ -67,7 +67,7 @@ export function TimesCard({ place }: { place: 'top' | 'bottom' }) {
                 <span className="block text-[17px] font-bold">{j.label}</span>
                 <span className="block text-[15px] text-mute">
                   {DAY_NAMES[j.x.day]} {formatShort(j.x.date)}
-                  {j.maybe && ', om mamma är med'}
+                  {j.maybe && `, om ${other} är med`}
                 </span>
               </span>
               <input type="time" aria-label={`Tid för ${j.label}, ${DAY_NAMES[j.x.day].toLowerCase()}`} className="relative h-12 w-[124px] shrink-0 rounded-xl border-2 border-line bg-card px-2 text-center text-[20px] [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:opacity-0 font-bold outline-none focus:border-accent" value={value(j)} onChange={(e) => validTime(e.target.value) && setDraft({ ...draft, [j.key]: e.target.value })} />
