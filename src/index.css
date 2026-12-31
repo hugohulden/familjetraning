@@ -53,6 +53,7 @@
 :root { color-scheme: light; }
 
 html, body, #root { min-height: 100%; }
+html { overscroll-behavior-y: none; }
 body {
   background: var(--color-bg);
   color: var(--color-ink);

@@ -63,7 +63,7 @@ export function Sheet({ onClose, children, label }: { onClose: () => void; child
   // Portal till <body>: annars kan arket hamna under kort som skapar egna lager.
   return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={label}>
-      <div className="absolute inset-0 bg-black/45" onClick={onClose} />
+      <div className="absolute inset-0 touch-none bg-black/45" onClick={onClose} />
       <div className="bottom relative mx-auto flex max-h-[94dvh] w-full max-w-[520px] flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-[28px] bg-card px-5 pt-3">
         <button onClick={onClose} aria-label="Stäng" className="-my-3 flex h-8 w-24 shrink-0 items-center justify-center self-center">
           <span className="h-[5px] w-11 rounded-full bg-line" />

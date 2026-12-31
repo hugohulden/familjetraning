@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { isReplaced, usePlanData, useSettings } from './db/store';
 import { pulseFor } from './engine/pulse';
 import { fetchFeed, flushOutbox } from './family/feed';
@@ -99,9 +99,19 @@ export default function App() {
   }, [planKey, firstKey, onboarded]);
 
   const top = stack[stack.length - 1];
+  const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    scroller.current?.scrollTo(0, 0);
   }, [tab, stack.length]);
+
+  // iPhone kan lämna sidan uppskjuten när tangentbordet stängs. Lägg den på plats igen.
+  useEffect(() => {
+    if (!onboarded) return;
+    const back = () => setTimeout(() => !document.activeElement?.matches('input, textarea, select') && window.scrollTo(0, 0), 50);
+    back();
+    document.addEventListener('focusout', back);
+    return () => document.removeEventListener('focusout', back);
+  }, [onboarded]);
 
   if (!s || !plan) return <div className="p-8 text-mute">Laddar…</div>;
   if (!s.onboarded)
@@ -116,26 +126,34 @@ export default function App() {
   return (
     <DataCtx.Provider value={{ s, plan, today: day }}>
       <NavCtx.Provider value={nav}>
-        <div className="mx-auto min-h-dvh max-w-[520px]">
-          {top ? (
-            <TopScreen top={top} />
-          ) : (
-            <main className="pb-[calc(env(safe-area-inset-bottom)+110px)]">
-              {tab === 'idag' && <TodayScreen />}
-              {tab === 'vecka' && <WeekScreen />}
-              {tab === 'familj' && <FamilyScreen />}
-              {tab === 'mer' && <MoreScreen />}
-              <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card">
-                <div className="mx-auto grid max-w-[520px] grid-cols-4 px-2 pt-2.5 pb-[max(env(safe-area-inset-bottom),14px)]">
-                  {TABS.map(({ id, label, Icon }) => (
-                    <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => nav.setTab(id)} className={`flex min-h-12 flex-col items-center gap-1 text-[13px] ${tab === id ? 'font-bold text-accent' : 'font-semibold text-mute'}`}>
-                      <Icon />
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </nav>
-            </main>
+        {/* Bara innehållet rullar. Menyn ligger utanför, så att den aldrig följer med när man drar i sidan. */}
+        <div className="fixed inset-0 flex flex-col">
+          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {/* En pixel högre än rutan: då är det alltid den här delen som fjädrar, inte hela appen. */}
+            <div className="mx-auto min-h-[calc(100%+1px)] max-w-[520px]">
+              {top ? (
+                <TopScreen top={top} />
+              ) : (
+                <main className="pb-8">
+                  {tab === 'idag' && <TodayScreen />}
+                  {tab === 'vecka' && <WeekScreen />}
+                  {tab === 'familj' && <FamilyScreen />}
+                  {tab === 'mer' && <MoreScreen />}
+                </main>
+              )}
+            </div>
+          </div>
+          {!top && (
+            <nav className="z-30 shrink-0 touch-none border-t border-line bg-card">
+              <div className="mx-auto grid max-w-[520px] grid-cols-4 px-2 pt-2.5 pb-[max(env(safe-area-inset-bottom),14px)]">
+                {TABS.map(({ id, label, Icon }) => (
+                  <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => nav.setTab(id)} className={`flex min-h-12 flex-col items-center gap-1 text-[13px] ${tab === id ? 'font-bold text-accent' : 'font-semibold text-mute'}`}>
+                    <Icon />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </nav>
           )}
         </div>
         {overlay?.name === 'flytta' && <MoveSheet session={overlay.session} />}
